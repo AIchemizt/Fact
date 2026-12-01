@@ -1,14 +1,15 @@
-# 🔍 FACT: Deterministic Financial Intelligence Engine
+# 🔍 FACT: Autonomous Financial Extraction & Vector RAG Engine
 
-[![CI Pipeline](https://github.com/abhixik/fact/actions/workflows/ci.yml/badge.svg)](https://github.com/abhixik/fact/actions/workflows/ci.yml)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000.svg?logo=vercel)](https://fact-five.vercel.app/dashboard)
+[![CI Pipeline](https://github.com/AIchemizt/Fact/actions/workflows/ci.yml/badge.svg)](https://github.com/AIchemizt/Fact/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.159+-009688.svg)](https://fastapi.tiangolo.com)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Stateful_Agents-orange.svg)](https://langchain-ai.github.io/langgraph/)
-[![DeepSeek Flash](https://img.shields.io/badge/Model-DeepSeek_Flash_4.1-purple.svg)](https://deepseek.com)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_pgvector-3ECF8E.svg)](https://supabase.com)
 [![MCP](https://img.shields.io/badge/MCP-2.x_Compliant-black.svg)](https://modelcontextprotocol.io)
-[![Tests Passing](https://img.shields.io/badge/tests-13%20passed-brightgreen.svg)]()
 
-> **Production-grade AI extraction engine that parses dense 150+ page SEC Form 10-K filings into structured SQL records with ZERO hallucinations and mathematical receipts.**
+> **Live Demo:** [**fact-five.vercel.app/dashboard**](https://fact-five.vercel.app/dashboard) · [**Risk Radar (Semantic Search)**](https://fact-five.vercel.app/radar)  
+> **Production-grade AI extraction & RAG engine that parses 150+ page SEC Form 10-K filings into Supabase PostgreSQL with mathematical receipts, verbatim citations, and `pgvector` semantic risk search.**
 
 ---
 
@@ -40,9 +41,13 @@ graph TD
         Node3 -->|Verbatim Substring Proof| Node4["Deterministic Code Guards (Python Math Check)"]
     end
     
-    Node4 --> DB[("Relational State (SQLModel / SQLite / Postgres)")]
-    DB --> Output["Executive Snapshot + Proof Receipts + Risk Radar"]
+    Node4 --> DB[("Supabase PostgreSQL + pgvector + fact-vault")]
+    DB --> Output["Vercel UI (24/7 Read) + Risk Radar + Proof Receipts"]
 ```
+
+### 🌐 2-Lane Hybrid Cloud Architecture
+- **Lane 1 (24/7 Cloud Read UI):** Static frontend (`public/` + `vercel.json`) hosted on **Vercel** querying Supabase REST, `pg_trgm` fuzzy search, and `match_risks` (`pgvector`) RPC directly.
+- **Lane 2 (Live AI Compute Node):** Run `./start_engine.sh` to launch local FastAPI + **Cloudflare Tunnel (`cloudflared`)**, auto-registering the live HTTPS URL in Supabase `engine_status` for zero-config discovery.
 
 ---
 
@@ -112,7 +117,13 @@ uv run uvicorn src.api.app:app --reload --port 8000
 ```
 Open **`http://localhost:8000/docs`** to explore the interactive Swagger API documentation.
 
-### 5. Run the Automated Test Suite (13+ Tests)
+### 5. Start the Hybrid Cloud Tunnel (Optional)
+```bash
+./start_engine.sh
+```
+Starts FastAPI + Cloudflare Tunnel and auto-registers the live compute URL in Supabase.
+
+### 6. Run the Automated Test Suite
 ```bash
 uv run pytest -v
 ```
@@ -153,12 +164,14 @@ docker compose up --build
 
 | Layer | Technology | Architectural Purpose |
 |:---|:---|:---|
-| **Runtime & Tooling** | **Python 3.11+**, **`uv`** | Sub-second package resolutions & async concurrency. |
+| **Runtime & Tooling** | **Python 3.10+**, **`uv`** | Sub-second package resolutions & async concurrency. |
 | **API & Schemas** | **FastAPI**, **Pydantic V2** | Async REST endpoints with strict Pydantic runtime typing. |
 | **Orchestration** | **LangGraph** | Stateful agent graph with checkpointing and error isolation. |
-| **Model Engine** | **DeepSeek Flash (`deepseek-flash`)** | High-speed structured extraction at ~$0.01 per filing. |
+| **Model Engine** | **DeepSeek Flash (`deepseek-flash`)** | High-speed structured extraction at <$0.01 per filing. |
+| **Vector & Search** | **FastEmbed (`bge-small-en-v1.5`)**, **`pgvector`**, **`pg_trgm`** | Local 384-dim embeddings ($0 cost), cosine risk search & typo-tolerant lookup. |
+| **Persistence & Vault** | **Supabase PostgreSQL**, **SQLModel**, **`fact-vault`** | 5 relational tables + Supabase Object Storage for archived 10-Ks. |
+| **Hybrid Deployment** | **Vercel**, **Cloudflare Tunnel (`cloudflared`)** | 24/7 cloud read UI + zero-config local AI compute tunnel. |
 | **Verification & QA** | **Consensus Voting**, **`pytest`** | Multi-validator threshold + code-level mathematical invariants. |
-| **Persistence** | **SQLModel / SQLite / Postgres** | Relational state storing companies, statements, and receipts. |
 | **Agent Tooling** | **FastMCP (MCP 2.x)** | Model Context Protocol server for Claude Desktop / Cursor. |
 | **Containerization** | **Docker**, **docker-compose** | 1-command portable deployment. |
 | **CI/CD** | **GitHub Actions** | Automated pytest execution on every push. |
