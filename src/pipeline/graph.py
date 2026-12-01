@@ -70,6 +70,42 @@ def _find_verbatim_line(metric_name: str, val: float, doc_text: str) -> Optional
     return fallback_line
 
 
+def _find_verbatim_risk_quote(quote: str, doc_text: str) -> Optional[str]:
+    """Snap a paraphrased risk quote to the closest exact sentence/line in raw 10-K text."""
+    if not quote or not doc_text:
+        return None
+    if quote in doc_text:
+        return quote
+
+    import re
+    words = [w.lower() for w in re.findall(r"[a-zA-Z]{5,}", quote)]
+    stopwords = {"their", "these", "those", "which", "would", "could", "should", "about", "there", "where", "other"}
+    keywords = [w for w in dict.fromkeys(words) if w not in stopwords]
+    if len(keywords) < 2:
+        return None
+
+    best_line = None
+    best_hits = 0
+    for line in doc_text.splitlines():
+        stripped = line.strip()
+        if len(stripped) < 40:
+            continue
+        lower = stripped.lower()
+        hits = sum(1 for kw in keywords if kw in lower)
+        if hits > best_hits:
+            best_hits = hits
+            best_line = stripped
+
+    if best_line and best_hits >= min(3, len(keywords)):
+        # Return first complete sentence or up to 240 chars verbatim from best_line
+        for sent in re.split(r"(?<=\.)\s+", best_line):
+            s_lower = sent.lower()
+            if sum(1 for kw in keywords if kw in s_lower) >= min(3, len(keywords)) and sent in doc_text:
+                return sent[:260].strip() if len(sent) > 260 else sent
+        return best_line[:260].strip() if len(best_line) > 260 else best_line
+    return None
+
+
 def extract_node(state: PipelineState) -> Dict[str, Any]:
     """Node 2: Structured extraction using DeepSeek Flash with Automatic SEC XBRL Safety Net."""
     raw_extracted = extract_financials_with_deepseek(
@@ -167,6 +203,15 @@ def extract_node(state: PipelineState) -> Dict[str, Any]:
                     })
         except Exception:
             pass
+
+    raw_doc = state.get("raw_text", "")
+    risk_doc = state.get("filtered_sections", {}).get("item_1a_risks") or raw_doc
+    for rk in raw_extracted.get("risk_radar", []):
+        rq = rk.get("source_quote", "")
+        if rq and rq not in risk_doc:
+            snapped_risk = _find_verbatim_risk_quote(rq, risk_doc)
+            if snapped_risk:
+                rk["source_quote"] = snapped_risk
 
     statement = FinancialStatement(**fin_data)
     risks = [RiskFactor(**r) for r in raw_extracted.get("risk_radar", [])]

@@ -293,6 +293,15 @@ class EdgarClient:
                 f"========================================================================\n\n"
             )
 
+            # Normalize curly quotes, dashes, bullets, and NBSP to clean ASCII so browsers
+            # without UTF-8 headers (e.g. Supabase text/plain) never show mojibake ('â€™')
+            replacements = {
+                "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+                "\u2013": "-", "\u2014": "-", "\u2022": "*", "\u00a0": " ",
+            }
+            for bad, good in replacements.items():
+                text = text.replace(bad, good)
+
             out_file.write_text(header + text, encoding="utf-8")
             logger.info(f"Saved {clean_ticker} 10-K ({len(text)} characters) to {out_file}")
 
