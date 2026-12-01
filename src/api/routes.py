@@ -1,5 +1,6 @@
 """FastAPI REST API routes for financial intelligence extraction and querying."""
 
+import os
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
@@ -102,9 +103,10 @@ def trigger_extraction(
 
     if not raw_text:
         matching = list(sample_dir.glob(f"{clean_ticker.lower()}*_10k.txt"))
+        is_testing = os.getenv("ENVIRONMENT") == "testing" or settings.ENVIRONMENT == "testing"
         if matching:
             raw_text = matching[0].read_text(encoding="utf-8")
-        elif clean_ticker == "AAPL" and (sample_dir / "apple_2024_10k_sample.txt").exists():
+        elif is_testing and clean_ticker == "AAPL" and (sample_dir / "apple_2024_10k_sample.txt").exists():
             raw_text = (sample_dir / "apple_2024_10k_sample.txt").read_text(encoding="utf-8")
         else:
             from src.ingestion.edgar import EdgarClient
