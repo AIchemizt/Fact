@@ -189,7 +189,11 @@ def extract_node(state: PipelineState) -> Dict[str, Any]:
                     if snapped:
                         r["source_quote"] = snapped
 
-            for k in ["total_assets", "total_liabilities", "stockholder_equity", "total_revenue", "net_income", "rd_expense"]:
+            for k in [
+                "total_assets", "total_liabilities", "stockholder_equity",
+                "total_revenue", "gross_profit", "operating_income",
+                "net_income", "rd_expense", "cash_and_equivalents", "total_debt"
+            ]:
                 if fin_data.get(k) is not None and not any(r.get("metric_name") == k for r in receipts):
                     matched_quote = _find_verbatim_line(k, fin_data[k], raw_doc)
                     receipts.append({

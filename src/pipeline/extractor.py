@@ -101,7 +101,7 @@ You MUST output a strict JSON object following this exact schema blueprint:
 
 Critical Guidelines:
 1. Universal Financials: Revenue, Operating Income, Net Income, Cash, Assets, Liabilities, and Equity must be extracted as reported.
-2. Balance Sheet Equity Rule: For 'stockholder_equity', extract Total Equity — if the balance sheet separates 'Redeemable noncontrolling interests' (mezzanine equity) or 'Noncontrolling interests in subsidiaries' from 'Total stockholders' equity', include them in 'stockholder_equity' (i.e. Stockholders' Equity + Noncontrolling Interests + Redeemable Noncontrolling Interests) so that Total Assets = Total Liabilities + Total Equity.
+2. Balance Sheet Equity Rule: For 'stockholder_equity', you MUST include ALL equity and mezzanine lines between Total Liabilities and 'Total liabilities and equity': Total Stockholders' Equity + Noncontrolling Interests in Subsidiaries + Redeemable Noncontrolling Interests in Subsidiaries. Double-check that Total Assets == Total Liabilities + stockholder_equity.
 3. Sector Specifics: If a metric is not reported or does not apply to this company's industry (e.g. R&D for retailers like GameStop, or Gross Profit for financial brokerages like Coinbase), set it to 0.0 or null.
 4. For every metric in 'proof_receipts', 'source_quote' must be an exact verbatim substring from the SEC filing.
 5. For 'risk_radar', extract top 3 risks from Item 1A with category (REGULATORY, OPERATIONAL, COMPETITIVE, or FINANCIAL) and verbatim 'source_quote'.
@@ -111,24 +111,28 @@ SEC Filing Text:
 {condensed_text[:45000]}
 """
 
-    response = client.chat.completions.create(
-        model=settings.DEEPSEEK_MODEL,
-        temperature=0.0,
-        max_tokens=4000,  # Generous ceiling with spend guard
-        response_format={"type": "json_object"},
-        extra_body={"thinking": {"type": "disabled"}},  # Turn off thinking mode for direct JSON extraction
-        messages=[
-            {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
-            {"role": "user", "content": prompt}
-        ]
-    )
+    last_err = None
+    for attempt in range(2):
+        response = client.chat.completions.create(
+            model=settings.DEEPSEEK_MODEL,
+            temperature=0.0 if attempt == 0 else 0.1,
+            max_tokens=4000,  # Generous ceiling with spend guard
+            response_format={"type": "json_object"},
+            extra_body={"thinking": {"type": "disabled"}},  # Turn off thinking mode for direct JSON extraction
+            messages=[
+                {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt}
+            ]
+        )
+        try:
+            content = response.choices[0].message.content
+            return json.loads(content, strict=False)
+        except Exception as e:
+            last_err = e
+            logger.warning(f"DeepSeek JSON parse attempt {attempt + 1} failed: {e}")
 
-    try:
-        content = response.choices[0].message.content
-        return json.loads(content)
-    except Exception as e:
-        logger.warning(f"Failed to parse DeepSeek JSON response: {e}. Falling back to deterministic extraction.")
-        return _deterministic_offline_extraction(condensed_text, ticker, company_name)
+    logger.warning(f"Failed to parse DeepSeek JSON after retry: {last_err}. Falling back to deterministic extraction.")
+    return _deterministic_offline_extraction(condensed_text, ticker, company_name)
 
 
 def _deterministic_offline_extraction(
