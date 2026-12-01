@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+.DS_Store
+.pytest_cache/
+
+# Local database & temporary SEC downloads
+*.db
+*.db-journal
+*.sqlite3
+data/sample_10k/*
+!data/sample_10k/apple_2024_10k_sample.txt
+data/staged_*
+
+# Private notes, scratch files & unused modules
+0.txt
+agent.md
+GOAL_2.0.md
+GOAL.md
+src/core/auth.py
+.vercel
+

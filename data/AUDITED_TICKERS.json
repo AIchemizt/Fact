@@ -1,0 +1,62 @@
+{
+  "total_audited_unique_tickers": 213,
+  "description": "Master single-source-of-truth registry of all unique public companies audited and stress-tested in the FACT engine.",
+  "last_updated": "2026-11-13",
+  "batches": {
+    "batch_1_sp500_core": [
+      "ADBE", "AMD", "CMCSA", "CRM", "CSCO", "GOOGL", "NVDA", "ORCL", "T", "VZ",
+      "AMT", "BIIB", "JPM", "MS", "NEE", "PGR", "PLD", "SCHW", "SO", "V",
+      "ABBV", "COST", "GILD", "ISRG", "JNJ", "KO", "PEP", "PG", "PM", "TMO",
+      "CMG", "F", "HD", "LULU", "MAR", "NKE", "RTX", "UNP", "UPS", "YUM",
+      "COP", "CVX", "ECL", "EOG", "FCX", "GE", "LIN", "LMT", "NUE", "SLB", "XOM"
+    ],
+    "batch_2_stress_and_edge_cases": [
+      "ASTS", "COIN", "DIS", "MARA", "MSTR", "NFLX", "PARA", "BNZI", "PLTR", "RIOT", "RKLB",
+      "AAL", "AMC", "BA", "CL", "DPZ", "GME", "HPQ", "KSS", "SBUX", "WEN",
+      "ALNY", "BMRN", "CAR", "CRSP", "LCID", "LYV", "MRNA", "RH", "RIVN",
+      "BX", "CHTR", "ETN", "GD", "HII", "KKR", "MAIN", "NLY", "NOC", "O",
+      "AA", "ALB", "CLF", "FDX", "HON", "ITW", "MMM", "MOS", "OXY"
+    ],
+    "batch_3_exotics_and_sectors": [
+      "ACHR", "BWXT", "CEG", "ENPH", "JOBY", "OKLO", "PLUG", "QS", "SMR", "VST",
+      "CSV", "CXW", "FSLR", "GEO", "LAND", "RSG", "RUN", "SCI", "WM", "WY",
+      "AIZ", "BSM", "CINF", "CMI", "DE", "PCAR", "TPL", "TRV", "VNOM", "WRB",
+      "CAVA", "GLPI", "LVS", "PENN", "SG", "SHAK", "TXRH", "VICI", "WING", "WYNN",
+      "BROS", "CI", "CROX", "DECK", "ELF", "ELV", "HUM", "POWL", "UNH", "YETI"
+    ],
+    "batch_4_deep_audit_hardened": [
+      "AMAT", "ENTG", "KLAC", "LRCX", "MCHP", "MPWR", "ON", "QRVO", "SWKS", "TER",
+      "APO", "ARES", "BLK", "CME", "CRWD", "ICE", "MCO", "MSCI", "PANW", "SPGI",
+      "DDOG", "EA", "FTNT", "MDB", "NET", "ROKU", "SNOW", "TEAM", "TTWO", "ZS",
+      "ALGN", "DXCM", "HOLX", "IDXX", "MTD", "PODD", "RMD", "SPOT", "STE", "WAT",
+      "BALL", "CHRW", "EXPD", "FAST", "GWW", "IP", "PKG", "URI", "WSO", "XYL"
+    ],
+    "initial_exploratory_and_db": [
+      "AAPL", "AMZN", "BKNG", "CAT", "DAL", "GOOG", "HOOD", "INTC", "MCD", "META", "MSFT", "TSLA", "UBER"
+    ]
+  },
+  "all_audited_tickers": [
+    "AA", "AAL", "AAPL", "ABBV", "ACHR", "ADBE", "AIZ", "ALB", "ALGN", "ALNY",
+    "AMAT", "AMC", "AMD", "AMT", "AMZN", "APO", "ARES", "ASTS", "BA", "BALL",
+    "BIIB", "BKNG", "BLK", "BMRN", "BNZI", "BROS", "BWXT", "BX", "CAR", "CAT",
+    "CAVA", "CEG", "CHRW", "CHTR", "CI", "CINF", "CL", "CLF", "CMCSA", "CME",
+    "CMG", "CMI", "COIN", "COP", "COST", "CRM", "CROX", "CRSP", "CRWD", "CSCO",
+    "CSV", "CVX", "CXW", "DAL", "DDOG", "DE", "DECK", "DIS", "DPZ", "DXCM",
+    "EA", "ECL", "ELF", "ELV", "ENPH", "ENTG", "EOG", "ETN", "EXPD", "F",
+    "FAST", "FCX", "FDX", "FSLR", "FTNT", "GD", "GE", "GEO", "GILD", "GLPI",
+    "GME", "GOOG", "GOOGL", "GWW", "HD", "HII", "HOLX", "HON", "HOOD", "HPQ",
+    "HUM", "ICE", "IDXX", "INTC", "IP", "ISRG", "ITW", "JNJ", "JOBY", "JPM",
+    "KKR", "KLAC", "KO", "KSS", "LAND", "LCID", "LIN", "LMT", "LRCX", "LULU",
+    "LVS", "LYV", "MAIN", "MAR", "MARA", "MCD", "MCHP", "MCO", "MDB", "META",
+    "MMM", "MOS", "MPWR", "MRNA", "MS", "MSCI", "MSFT", "MSTR", "MTD", "NEE",
+    "NET", "NFLX", "NKE", "NLY", "NOC", "NUE", "NVDA", "O", "OKLO", "ON",
+    "ORCL", "OXY", "PANW", "PARA", "PCAR", "PENN", "PEP", "PG", "PGR", "PKG",
+    "PLD", "PLTR", "PLUG", "PM", "PODD", "POWL", "QRVO", "QS", "RH", "RIOT",
+    "RIVN", "RKLB", "RMD", "ROKU", "RSG", "RTX", "RUN", "SBUX", "SCHW", "SCI",
+    "SG", "SHAK", "SLB", "SMR", "SNOW", "SO", "SPGI", "SPOT", "STE", "SWKS",
+    "T", "TEAM", "TER", "TMO", "TPL", "TRV", "TSLA", "TTWO", "TXRH", "UBER",
+    "UNH", "UNP", "UPS", "URI", "V", "VICI", "VNOM", "VST", "VZ", "WAT",
+    "WEN", "WING", "WM", "WRB", "WSO", "WY", "WYNN", "XOM", "XYL", "YETI",
+    "YUM", "ZS"
+  ]
+}

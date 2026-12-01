@@ -1,0 +1,10 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/aurora", "destination": "/dashboard.html" },
+    { "source": "/radar", "destination": "/radar.html" },
+    { "source": "/screener", "destination": "/radar.html" }
+  ]
+}

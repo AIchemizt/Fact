@@ -1,0 +1,76 @@
+=== UNITED STATES SECURITIES AND EXCHANGE COMMISSION ===
+WASHINGTON, D.C. 20549
+FORM 10-K
+ANNUAL REPORT PURSUANT TO SECTION 13 OR 15(d) OF THE SECURITIES EXCHANGE ACT OF 1934
+For the fiscal year ended September 28, 2024
+Commission File Number: 001-36743
+APPLE INC.
+(Exact name of Registrant as specified in its charter)
+One Apple Park Way, Cupertino, California 95014
+
+PART I
+ITEM 1A. RISK FACTORS
+Global and regional economic conditions could materially adversely affect the Company’s business, results of operations, financial condition and growth.
+The Company’s operations and performance depend significantly on global and regional economic conditions. Uncertainty about global economic conditions poses a risk as consumers and businesses may postpone spending in response to tighter credit, higher interest rates, inflation, or geopolitical conflict.
+
+The Company’s business, results of operations and financial condition depend substantially on the global supply chain, including single-source or limited-source suppliers located in Asia.
+Substantially all of the Company's manufacturing is performed by outsourced partners located primarily in Asia, including mainland China, India, Vietnam and Taiwan. Any disruption caused by natural disasters, trade disputes, or regulatory restrictions could materially impact component availability and device shipments.
+
+The Company faces intense competition in global markets characterized by rapid technological change, evolving industry standards and frequent product introductions.
+Competitors may aggressively price products, develop competing artificial intelligence software ecosystems, or gain exclusive rights to critical semiconductor manufacturing capacity.
+
+PART II
+ITEM 8. FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA
+Apple Inc.
+Consolidated Statements of Operations
+(In millions, except number of shares which are reflected in thousands and per share amounts)
+
+Years ended:
+September 28, 2024 | September 30, 2023 | September 24, 2022
+Total net sales: $391,035 | $383,285 | $394,328
+Cost of sales: $210,352 | $214,137 | $223,546
+Gross margin: $180,683 | $169,148 | $170,782
+
+Operating expenses:
+Research and development: $31,370 | $29,915 | $26,251
+Selling, general and administrative: $26,097 | $24,932 | $25,094
+Total operating expenses: $57,467 | $54,847 | $51,345
+Operating income: $123,216 | $114,301 | $119,437
+Total other income/(expense), net: $269 | $(565) | $(334)
+Income before provision for income taxes: $123,485 | $113,736 | $119,103
+Provision for income taxes: $29,749 | $16,741 | $19,300
+Net income: $93,736 | $96,995 | $99,803
+
+Apple Inc.
+Consolidated Balance Sheets
+(In millions, except number of shares which are reflected in thousands and par value)
+September 28, 2024 | September 30, 2023
+
+ASSETS:
+Current assets:
+Cash and cash equivalents: $29,942 | $29,965
+Marketable securities: $35,228 | $31,590
+Accounts receivable, net: $33,410 | $29,508
+Total current assets: $152,986 | $143,566
+Total non-current assets: $211,994 | $209,017
+Total assets: $364,980 | $352,583
+
+LIABILITIES AND SHAREHOLDERS’ EQUITY:
+Current liabilities:
+Accounts payable: $65,584 | $62,611
+Other current liabilities: $64,307 | $58,829
+Total current liabilities: $176,573 | $145,308
+Non-current liabilities:
+Term debt: $91,831 | $95,281
+Other non-current liabilities: $39,626 | $49,848
+Total non-current liabilities: $131,457 | $145,129
+Total liabilities: $308,030 | $290,437
+
+Commitments and contingencies
+
+Shareholders’ equity:
+Common stock and additional paid-in capital: $85,420 | $73,812
+Retained earnings / (accumulated deficit): $(19,179) | $(214)
+Accumulated other comprehensive loss: $(9,291) | $(9,501)
+Total shareholders’ equity: $56,950 | $62,146
+Total liabilities and shareholders’ equity: $364,980 | $352,583

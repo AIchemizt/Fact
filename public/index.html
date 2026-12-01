@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FACT — Forensic Autonomous Consensus & Tracing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c1410;
+      --mint: #6ee7b7;
+      --emerald: #10b981;
+      --text: #f4faf6;
+      --text-muted: #b5cebf;
+      --text-dim: #728f80;
+      --glass-bg: rgba(18, 30, 24, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.10);
+      --glass-border-top: rgba(255, 255, 255, 0.24);
+      --sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+    /* ─── Background Canvas ──────────────────── */
+    #bgCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+    /* ─── Top Nav ────────────────────────────── */
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.1rem 2.5rem;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+    .logo-pill {
+      background: linear-gradient(135deg, var(--mint), var(--emerald));
+      color: #03140a; font-family: var(--mono); font-weight: 800;
+      font-size: 11px; padding: 3px 9px; border-radius: 6px; letter-spacing: 0.04em;
+    }
+    .logo-name { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .nav-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--glass-border);
+      color: var(--text-dim); font-family: var(--sans); font-size: 12px; font-weight: 600;
+      padding: 0.42rem 1rem; border-radius: 8px; cursor: pointer;
+      transition: all 0.2s ease; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.22); color: var(--text); background: rgba(255,255,255,0.04); }
+
+
+    /* ─── Main Page ──────────────────────────── */
+    .page {
+      position: relative; z-index: 1; min-height: 100vh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 3rem;
+      padding: 7rem 2.5rem 6rem; max-width: 1300px; margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .page { grid-template-columns: 1fr; padding: 6rem 1.5rem 5rem; }
+      .mockup-col { display: none; }
+    }
+
+    /* ─── Left Column ────────────────────────── */
+    .left-col { display: flex; flex-direction: column; gap: 1.75rem; }
+
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(110, 231, 183, 0.22);
+      border-radius: 100px; padding: 0.3rem 0.9rem;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+      color: var(--mint); letter-spacing: 0.03em; width: fit-content;
+      animation: fade-up 0.5s ease both;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 8px var(--mint);
+      animation: pulse-dot 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { opacity:1; transform:scale(1); }
+      50% { opacity:0.5; transform:scale(0.7); }
+    }
+
+    .hero-wordmark { animation: fade-up 0.5s 0.08s ease both; }
+    .hero-title {
+      font-size: clamp(44px, 6vw, 76px);
+      font-weight: 900; letter-spacing: -0.04em; line-height: 1;
+      background: linear-gradient(155deg, #f4faf6 0%, #a7f3d0 40%, #6ee7b7 60%, #c8f5e4 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 0.4rem;
+    }
+    .hero-sub {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 500;
+      color: var(--text-dim); letter-spacing: 0.16em; text-transform: uppercase;
+    }
+
+    .hero-desc {
+      font-size: 15px; color: var(--text-muted); line-height: 1.7; max-width: 480px;
+      animation: fade-up 0.5s 0.14s ease both;
+    }
+    .hero-desc strong { color: var(--text); font-weight: 600; }
+
+    .cta-row {
+      display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
+      animation: fade-up 0.5s 0.2s ease both;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(20,48,34,0.95), rgba(13,33,24,0.95));
+      border: 1px solid rgba(110,231,183,0.35); border-top: 1px solid rgba(110,231,183,0.6);
+      color: var(--mint); font-family: var(--sans); font-size: 13px; font-weight: 700;
+      padding: 0.7rem 1.6rem; border-radius: 10px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4), 0 0 30px rgba(110,231,183,0.08), inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover { border-color: var(--mint); color:#fff; transform:translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.4), 0 0 40px rgba(110,231,183,0.18); }
+    .btn-primary .arrow { transition: transform 0.2s ease; }
+    .btn-primary:hover .arrow { transform: translateX(3px); }
+    .btn-sec {
+      background: transparent; border: 1px solid var(--glass-border); color: var(--text-dim);
+      font-family: var(--sans); font-size: 13px; font-weight: 600;
+      padding: 0.7rem 1.4rem; border-radius: 10px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.4rem; transition: all 0.2s ease;
+    }
+    .btn-sec:hover { border-color: rgba(255,255,255,0.22); color:var(--text); background:rgba(255,255,255,0.04); }
+
+    /* Trust badges */
+    .trust-strip {
+      display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+      animation: fade-up 0.5s 0.26s ease both;
+    }
+    .trust-item { display: flex; align-items: center; gap: 0.4rem; font-size: 11px; font-weight: 600; color: var(--text-dim); }
+    .trust-icon { color: var(--mint); font-size: 11px; }
+    .t-sep { width: 1px; height: 13px; background: rgba(255,255,255,0.1); }
+
+    /* Covered companies logos */
+    .logos-row {
+      display: flex; flex-direction: column; gap: 0.65rem;
+      animation: fade-up 0.5s 0.32s ease both;
+    }
+    .logos-label { font-size: 10.5px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+    .logo-badges { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .logo-badge {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border);
+      border-radius: 9px; padding: 0.4rem 0.75rem;
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+      transition: all 0.2s ease; text-decoration: none; cursor: default;
+    }
+    .logo-badge img {
+      width: 16px; height: 16px; border-radius: 3px;
+      object-fit: contain; filter: grayscale(0.3) brightness(1.1);
+    }
+    .logo-badge:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); color:var(--text); }
+
+    /* ─── Right: Product Mockup ──────────────── */
+    .mockup-col {
+      display: flex; align-items: center; justify-content: center;
+      animation: fade-up 0.6s 0.15s ease both;
+    }
+
+    .terminal-frame {
+      width: 100%; max-width: 580px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border); border-top: 1px solid var(--glass-border-top);
+      border-radius: 18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(110,231,183,0.06), inset 0 1px 1px rgba(255,255,255,0.14);
+      overflow: hidden;
+    }
+
+    /* Browser chrome bar */
+    .frame-chrome {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.75rem 1rem; border-bottom: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.25);
+    }
+    .chrome-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot-red   { background: #ff5f57; }
+    .dot-amber { background: #febc2e; }
+    .dot-green { background: #27c840; }
+    .chrome-url {
+      flex: 1; margin: 0 0.5rem;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 0.22rem 0.65rem;
+      font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .chrome-lock { color: var(--mint); font-size: 9px; }
+
+    /* Invariant banner inside mockup */
+    .mock-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.55rem 1rem; background: rgba(16,185,129,0.07);
+      border-bottom: 1px solid rgba(110,231,183,0.14);
+      font-family: var(--mono); font-size: 10px; color: var(--mint); font-weight: 600;
+    }
+    .mock-banner-right { color: var(--text-dim); }
+
+    /* Hero stat cards row */
+    .mock-stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.6rem; padding: 0.75rem 0.9rem; }
+    .mock-stat-card {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border);
+      border-radius: 10px; padding: 0.75rem 0.85rem;
+    }
+    .msc-label { font-size: 9.5px; color: var(--text-dim); font-weight: 600; margin-bottom: 0.3rem; }
+    .msc-val { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); line-height: 1; }
+    .msc-sub { font-size: 9px; color: var(--text-dim); margin-top: 0.25rem; }
+
+    /* Split ledger area */
+    .mock-workspace { display: grid; grid-template-columns: 55% 45%; gap: 0.6rem; padding: 0 0.9rem 0.9rem; }
+
+    .mock-panel {
+      background: rgba(255,255,255,0.025); border: 1px solid var(--glass-border);
+      border-radius: 11px; overflow: hidden;
+    }
+    .mock-panel-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--glass-border);
+      font-size: 9.5px; font-weight: 700; color: var(--text);
+    }
+    .mock-panel-meta { font-size: 9px; color: var(--text-dim); }
+
+    .mock-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.42rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.03);
+      font-size: 9.5px;
+    }
+    .mock-row.active-row { background: rgba(110,231,183,0.07); border-left: 2px solid var(--mint); padding-left: calc(0.75rem - 2px); }
+    .mock-row-label { color: var(--text-muted); }
+    .mock-row-val { font-family: var(--mono); color: var(--text); font-weight: 600; font-size: 9px; }
+
+    .mock-inspector-top {
+      display: flex; justify-content: space-between; padding: 0.55rem 0.75rem 0.4rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .mit-label { font-size: 9px; color: var(--text-dim); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mit-name { font-size: 10.5px; font-weight: 700; color: var(--text); margin-top: 0.1rem; }
+    .mit-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--mint); }
+
+    .mock-quote {
+      margin: 0.5rem 0.75rem; background: rgba(0,0,0,0.3);
+      border: 1px solid var(--glass-border); border-left: 2px solid var(--mint);
+      border-radius: 6px; padding: 0.4rem 0.5rem;
+      font-family: var(--mono); font-size: 8.5px; color: var(--text-muted);
+    }
+    .mock-verified {
+      display: flex; align-items: center; gap: 0.3rem;
+      padding: 0.35rem 0.75rem 0.5rem;
+      font-size: 8.5px; color: var(--mint); font-weight: 700;
+    }
+
+    /* Scan line animation overlay */
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(110,231,183,0.3), transparent);
+      animation: scan 3.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes scan {
+      0% { top: 0; opacity: 0; }
+      5% { opacity: 1; }
+      95% { opacity: 0.4; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .terminal-wrap { position: relative; }
+
+    /* ─── Bottom Nav ─────────────────────────── */
+    .bottom-strip {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+      padding: 1rem 2.5rem;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .ticker-glass {
+      display: inline-flex; align-items: center; gap: 1.1rem;
+      background: var(--glass-bg); backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border); border-top: 1px solid var(--glass-border-top);
+      border-radius: 100px; padding: 0.5rem 1.3rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.14);
+    }
+    .ticker-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); font-weight: 500; letter-spacing: 0.06em; }
+    .ticker-badges { display: flex; gap: 0.5rem; align-items: center; }
+    .ticker-badge {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 2px 10px; border-radius: 5px;
+      background: rgba(110,231,183,0.1); border: 1px solid rgba(110,231,183,0.2);
+      color: var(--mint); letter-spacing: 0.04em; cursor: pointer;
+      transition: all 0.2s ease; text-decoration: none; display: flex; align-items: center; gap: 0.35rem;
+    }
+    .ticker-badge:hover { background: rgba(110,231,183,0.18); border-color: rgba(110,231,183,0.5); color:#fff; }
+    .ticker-badge img { width: 13px; height: 13px; border-radius: 2px; object-fit:contain; }
+    .ticker-sep { width: 1px; height: 14px; background: rgba(255,255,255,0.1); }
+
+    /* ─── Animations ─────────────────────────── */
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Number counter animation ───────────── */
+    .counter { display: inline; }
+  </style>
+</head>
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Top Nav -->
+  <nav class="top-nav">
+    <a href="/" class="nav-logo">
+      <span class="logo-pill">FACT</span>
+      <span class="logo-name">Forensic Intelligence</span>
+    </a>
+    <div class="nav-actions">
+      <a href="/radar" class="btn-ghost" style="color:var(--mint); border-color:rgba(110,231,183,0.3);">✦ Risk Radar</a>
+      <a href="/dashboard" class="btn-primary" style="padding:0.42rem 1rem; font-size:12px; font-weight:700; text-decoration:none; border-radius:8px; background:linear-gradient(135deg, var(--mint), var(--emerald)); color:#03140a;">Launch Terminal &rarr;</a>
+    </div>
+  </nav>
+
+  <!-- Main Split Layout -->
+  <div class="page">
+
+    <!-- ── LEFT: Text + CTAs ── -->
+    <div class="left-col">
+
+      <div class="status-chip">
+        <span class="status-dot"></span>
+        Zero-Trust Engine · Online
+      </div>
+
+      <div class="hero-wordmark">
+        <h1 class="hero-title">FACT</h1>
+        <p class="hero-sub">Forensic Autonomous Consensus &amp; Tracing</p>
+      </div>
+
+      <p class="hero-desc">
+        Analyze <strong>10,000+ US public companies</strong> with absolute certainty.<br>
+        No hallucinations. Just real numbers and hidden risks revealed instantly.
+      </p>
+
+      <div class="cta-row">
+        <a href="/dashboard" class="btn-primary">
+          Open Terminal <span class="arrow">→</span>
+        </a>
+        <a href="/radar" class="btn-sec" style="color: var(--mint); border-color: rgba(110,231,183,0.35); background: rgba(110,231,183,0.06);">
+          ✦ Market Risk Screener
+        </a>
+      </div>
+
+      <div class="trust-strip">
+        <span class="trust-item"><span class="trust-icon">✔</span> Math Invariant</span>
+        <span class="t-sep"></span>
+        <span class="trust-item"><span class="trust-icon">✔</span> SEC Citations</span>
+        <span class="t-sep"></span>
+        <span class="trust-item"><span class="trust-icon">✔</span> Dual Consensus</span>
+        <span class="t-sep"></span>
+        <span class="trust-item"><span class="trust-icon">✔</span> SHA-256 Audit</span>
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT: Terminal Mockup ── -->
+    <div class="mockup-col">
+      <div class="terminal-wrap">
+        <div class="scan-line"></div>
+        <div class="terminal-frame">
+
+          <!-- Browser chrome -->
+          <div class="frame-chrome">
+            <span class="chrome-dot dot-red"></span>
+            <span class="chrome-dot dot-amber"></span>
+            <span class="chrome-dot dot-green"></span>
+            <div class="chrome-url">
+              <span class="chrome-lock">🔒</span>
+              localhost:8000/dashboard
+            </div>
+          </div>
+
+          <!-- Invariant banner -->
+          <div class="mock-banner">
+            <span>✔ Assets ($206,803M) = Liabilities ($49,510M) + Equity ($157,293M)</span>
+            <span class="mock-banner-right">100% Consensus</span>
+          </div>
+
+          <!-- Stat cards row -->
+          <div class="mock-stat-row">
+            <div class="mock-stat-card">
+              <div class="msc-label">Total Revenue</div>
+              <div class="msc-val" id="ctr1">$0M</div>
+              <div class="msc-sub">Annual sales</div>
+            </div>
+            <div class="mock-stat-card">
+              <div class="msc-label">Net Income</div>
+              <div class="msc-val" id="ctr2">$0M</div>
+              <div class="msc-sub">Net profit</div>
+            </div>
+            <div class="mock-stat-card">
+              <div class="msc-label">Total Assets</div>
+              <div class="msc-val" id="ctr3">$0M</div>
+              <div class="msc-sub">Balance sheet</div>
+            </div>
+          </div>
+
+          <!-- Ledger + Inspector -->
+          <div class="mock-workspace">
+
+            <!-- Left ledger -->
+            <div class="mock-panel">
+              <div class="mock-panel-hdr">
+                NVDA CORP (NVDA)
+                <span class="mock-panel-meta">FY2026</span>
+              </div>
+              <div class="mock-row active-row">
+                <span class="mock-row-label">Total Revenue</span>
+                <span class="mock-row-val">$215,938M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">Operating Income</span>
+                <span class="mock-row-val">$130,387M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">Net Income</span>
+                <span class="mock-row-val">$120,067M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">R&amp;D Expenditure</span>
+                <span class="mock-row-val">$18,497M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">Total Assets</span>
+                <span class="mock-row-val">$206,803M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">Total Liabilities</span>
+                <span class="mock-row-val">$49,510M</span>
+              </div>
+              <div class="mock-row">
+                <span class="mock-row-label">Stockholders' Equity</span>
+                <span class="mock-row-val">$157,293M</span>
+              </div>
+            </div>
+
+            <!-- Right inspector -->
+            <div class="mock-panel">
+              <div class="mock-panel-hdr">
+                AUDITED TARGET
+                <span class="mock-panel-meta">Item 8</span>
+              </div>
+              <div class="mock-inspector-top">
+                <div>
+                  <div class="mit-label">Selected</div>
+                  <div class="mit-name" id="mockMetricName">Total Revenue</div>
+                </div>
+                <div class="mit-val">$215,938M</div>
+              </div>
+              <div class="mock-quote">Revenue | $ | 215,938</div>
+              <div class="mock-verified">✔ Dual Consensus Verified</div>
+              <div style="padding: 0 0.75rem 0.5rem; font-family: var(--mono); font-size: 8px; color: var(--text-dim);">SHA256: 4798...7e38</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom quick-access -->
+  <div class="bottom-strip">
+    <div class="ticker-glass">
+      <span class="ticker-label">QUICK ANALYZE</span>
+      <span class="ticker-sep"></span>
+      <div class="ticker-badges">
+        <a href="/dashboard?ticker=NVDA" class="ticker-badge">
+          <img src="https://logo.clearbit.com/nvidia.com" alt="" onerror="this.style.display='none'">
+          NVDA
+        </a>
+        <a href="/dashboard?ticker=AAPL" class="ticker-badge">
+          <img src="https://logo.clearbit.com/apple.com" alt="" onerror="this.style.display='none'">
+          AAPL
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ─── Aurora Canvas ──────────────────────── */
+    const canvas = document.getElementById('bgCanvas');
+    const ctx    = canvas.getContext('2d');
+    let width, height;
+
+    function resizeCanvas() {
+      width  = canvas.width  = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const mouse = { x: innerWidth*0.5, y: innerHeight*0.5, tx: innerWidth*0.5, ty: innerHeight*0.5 };
+    window.addEventListener('mousemove', e => { mouse.tx = e.clientX; mouse.ty = e.clientY; });
+
+    let t = 0;
+    function aurora() {
+      requestAnimationFrame(aurora);
+      t += 0.015;
+      mouse.x += (mouse.tx - mouse.x) * 0.08;
+      mouse.y += (mouse.ty - mouse.y) * 0.08;
+
+      ctx.clearRect(0,0,width,height);
+      ctx.fillStyle = '#0c1410'; ctx.fillRect(0,0,width,height);
+
+      const g1 = ctx.createRadialGradient(width*0.72, height*0.15, 60, width*0.72, height*0.15, width*0.65);
+      g1.addColorStop(0, 'rgba(22,58,42,0.5)'); g1.addColorStop(1,'transparent');
+      ctx.fillStyle = g1; ctx.fillRect(0,0,width,height);
+
+      const sp = ctx.createRadialGradient(mouse.x, mouse.y, 50, mouse.x, mouse.y, 600);
+      sp.addColorStop(0,   'rgba(110,231,183,0.22)');
+      sp.addColorStop(0.4, 'rgba(16,185,129,0.1)');
+      sp.addColorStop(1,   'transparent');
+      ctx.fillStyle = sp; ctx.fillRect(0,0,width,height);
+
+      const ox = width*0.15 + Math.sin(t*0.7)*60;
+      const oy = height*0.82 + Math.cos(t*0.7)*44;
+      const ob = ctx.createRadialGradient(ox,oy,10,ox,oy,300);
+      ob.addColorStop(0,'rgba(16,185,129,0.1)'); ob.addColorStop(1,'transparent');
+      ctx.fillStyle = ob; ctx.fillRect(0,0,width,height);
+
+      const o2x = width*0.9 + Math.cos(t*0.4)*50;
+      const o2y = height*0.7 + Math.sin(t*0.4)*40;
+      const ob2 = ctx.createRadialGradient(o2x,o2y,10,o2x,o2y,250);
+      ob2.addColorStop(0,'rgba(110,231,183,0.07)'); ob2.addColorStop(1,'transparent');
+      ctx.fillStyle = ob2; ctx.fillRect(0,0,width,height);
+    }
+    aurora();
+
+    /* ─── Counter animation ──────────────────── */
+    function animateCounter(el, target, prefix, duration) {
+      let start = null;
+      function step(ts) {
+        if (!start) start = ts;
+        const p = Math.min((ts - start) / duration, 1);
+        const ease = 1 - Math.pow(1-p, 3);
+        el.textContent = prefix + Math.round(ease * target).toLocaleString() + 'M';
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    /* ─── Metric cycle in mockup ─────────────── */
+    const metrics = ['Total Revenue', 'Net Income', 'Total Assets', 'Operating Income', 'Stockholders\' Equity'];
+    let mi = 0;
+    function cycleMetric() {
+      mi = (mi + 1) % metrics.length;
+      const el = document.getElementById('mockMetricName');
+      el.style.opacity = '0';
+      setTimeout(() => { el.textContent = metrics[mi]; el.style.opacity = '1'; }, 200);
+    }
+    document.getElementById('mockMetricName').style.transition = 'opacity 0.2s ease';
+    setInterval(cycleMetric, 2200);
+
+    /* ─── On load ────────────────────────────── */
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => animateCounter(document.getElementById('ctr1'), 215938, '$', 1400), 400);
+      setTimeout(() => animateCounter(document.getElementById('ctr2'), 120067, '$', 1400), 550);
+      setTimeout(() => animateCounter(document.getElementById('ctr3'), 206803, '$', 1400), 700);
+    });
+  </script>
+</body>
+</html>

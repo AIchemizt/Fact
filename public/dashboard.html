@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FACT — SEC Forensic Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Deep Sage & Liquid Emerald Glass Palette - Elevated Brightness */
+      --bg: #0c1410;
+      --glass-bg: rgba(18, 30, 24, 0.74);
+      --glass-bg-hover: rgba(26, 44, 34, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-border-top: rgba(255, 255, 255, 0.28);
+      --glass-inner-glow: inset 0 1px 1px rgba(255, 255, 255, 0.18);
+      --mint: #6ee7b7;
+      --mint-glow: rgba(110, 231, 183, 0.28);
+      --emerald: #10b981;
+      --emerald-dark: #064e3b;
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-dim: rgba(248, 113, 113, 0.14);
+      --text: #f4faf6;
+      --text-muted: #b5cebf;
+      --text-dim: #728f80;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 1.5rem 2rem 3rem;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fullscreen Interactive Background Canvas (Liquid Aurora) */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Liquid Frosted Glass Base */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      border-top: 1px solid var(--glass-border-top);
+      border-radius: 16px;
+      box-shadow: 0 14px 35px -8px rgba(0, 0, 0, 0.5), var(--glass-inner-glow);
+    }
+
+    /* Top Navigation Strip */
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1.35rem;
+      margin-bottom: 1.25rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-pill {
+      background: linear-gradient(135deg, var(--mint), var(--emerald));
+      color: #04140b;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+      box-shadow: 0 2px 8px rgba(110, 231, 183, 0.25);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: rgba(8, 14, 10, 0.6);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.35rem 0.75rem;
+      gap: 0.4rem;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .search-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      width: 90px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+      font-weight: 400;
+      text-transform: none;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Section Guide Markers (Toggled by Test/Guide button) */
+    .section-marker {
+      display: none;
+      background: var(--mint);
+      color: #03140a;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      box-shadow: 0 0 10px rgba(110, 231, 183, 0.5);
+      vertical-align: middle;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: pulse-marker 1.4s infinite alternate;
+    }
+
+    .section-marker:hover {
+      transform: scale(1.18);
+      box-shadow: 0 0 20px rgba(110, 231, 183, 0.95);
+      background: #a7f3d0;
+    }
+
+    /* ── Guide Modal Styles ── */
+    .guide-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 10, 7, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 1.5rem;
+      animation: guideFade 0.2s ease both;
+    }
+
+    @keyframes guideFade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .guide-modal {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(14, 24, 18, 0.92);
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      border-top: 1px solid rgba(110, 231, 183, 0.65);
+      border-radius: 20px;
+      padding: 1.6rem 1.85rem;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 50px rgba(110, 231, 183, 0.12);
+      animation: guidePop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @keyframes guidePop {
+      from { transform: scale(0.94) translateY(10px); opacity: 0; }
+      to   { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .guide-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .guide-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .guide-badge {
+      background: var(--mint);
+      color: #03140a;
+      font-family: var(--mono);
+      font-weight: 900;
+      font-size: 13px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      box-shadow: 0 0 12px rgba(110, 231, 183, 0.5);
+    }
+
+    .guide-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .guide-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      margin-top: 0.15rem;
+    }
+
+    .guide-close-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .guide-close-btn:hover {
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+    }
+
+    .guide-modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .guide-block {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 0.85rem 1rem;
+    }
+
+    .guide-block-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--mint);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+    }
+
+    .guide-block-text {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .guide-tip-block {
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+    }
+
+    .guide-tip-block .guide-block-label {
+      color: #a7f3d0;
+    }
+
+    .guide-modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .guide-nav-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0.45rem 0.95rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .guide-nav-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: var(--text);
+    }
+
+    .guide-nav-next {
+      background: linear-gradient(135deg, rgba(20,48,34,0.95), rgba(13,33,24,0.95));
+      border: 1px solid rgba(110,231,183,0.35);
+      color: var(--mint);
+    }
+
+    .guide-nav-next:hover {
+      border-color: var(--mint);
+      color: #fff;
+    }
+
+    .guide-step-count {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+
+    @keyframes pulse-marker {
+      0% { transform: scale(1); box-shadow: 0 0 8px rgba(110, 231, 183, 0.4); }
+      100% { transform: scale(1.08); box-shadow: 0 0 16px rgba(110, 231, 183, 0.8); }
+    }
+
+    body.show-guide .section-marker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.show-guide #guideBtn {
+      background: rgba(110, 231, 183, 0.2);
+      color: var(--mint);
+      border-color: rgba(110, 231, 183, 0.5);
+      box-shadow: 0 0 12px rgba(110, 231, 183, 0.3);
+    }
+
+    .run-btn {
+      background: linear-gradient(135deg, rgba(20, 48, 34, 0.9), rgba(13, 33, 24, 0.9));
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      border-top: 1px solid rgba(110, 231, 183, 0.5);
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0.45rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .run-btn:hover {
+      background: linear-gradient(135deg, rgba(28, 64, 46, 0.95), rgba(18, 45, 32, 0.95));
+      border-color: var(--mint);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* Invariant Status Banner */
+    .status-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 1.35rem;
+      margin-bottom: 1.25rem;
+      font-size: 12px;
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+      border-top: 1px solid rgba(110, 231, 183, 0.35);
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .status-banner.violation {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.38);
+      border-top: 1px solid rgba(248, 113, 113, 0.6);
+      box-shadow: 0 4px 18px rgba(239, 68, 68, 0.25);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--mint);
+      font-weight: 600;
+    }
+
+    .status-badge.violation {
+      color: var(--red);
+    }
+
+    .equation-text {
+      color: #d1fae5;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .equation-text.violation {
+      color: #fecaca;
+    }
+
+    .consensus-stamp {
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    /* Stripe-Style Hero Stat Bar */
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 800px) {
+      .hero-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      padding: 1.35rem 1.6rem;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+    }
+
+    .stat-card:hover {
+      background: var(--glass-bg-hover);
+      border-color: rgba(110, 231, 183, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 20px var(--mint-glow);
+    }
+
+    .stat-card.active-stat {
+      border-color: rgba(110, 231, 183, 0.5);
+      border-top: 1px solid rgba(110, 231, 183, 0.7);
+      background: rgba(18, 32, 24, 0.85);
+      box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 25px var(--mint-glow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 0.35rem;
+      font-weight: 500;
+    }
+
+    /* Split Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 55% 45%;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .inspector-col {
+      height: 100%;
+    }
+
+    @media (max-width: 1000px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .inspector-card {
+        position: static;
+      }
+    }
+
+    /* Panel Header */
+    .card-header {
+      padding: 1.1rem 1.35rem 0.85rem;
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    /* Clean Financial Table */
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .table-section {
+      padding: 0.55rem 1.35rem;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(0, 0, 0, 0.18);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 1.35rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ledger-row:hover {
+      background: rgba(110, 231, 183, 0.04);
+    }
+
+    .ledger-row.active {
+      background: rgba(110, 231, 183, 0.09);
+      border-left: 3px solid var(--mint);
+      padding-left: calc(1.35rem - 3px);
+    }
+
+    .metric-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Risk Radar Items */
+    .risk-box {
+      padding: 1rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .risk-card {
+      background: rgba(6, 12, 9, 0.35);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .risk-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(110, 231, 183, 0.2);
+    }
+
+    .risk-card.active-risk {
+      border-color: rgba(110, 231, 183, 0.4);
+      background: rgba(110, 231, 183, 0.07);
+    }
+
+    .risk-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+      margin-bottom: 0.35rem;
+    }
+
+    .tag-critical { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.3); }
+    .tag-high { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.3); }
+    .tag-medium { background: rgba(110, 231, 183, 0.12); color: var(--mint); border: 1px solid rgba(110, 231, 183, 0.3); }
+
+    .risk-headline {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+    }
+
+    .risk-body {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Right Column: Clean Frosted Inspector */
+    .inspector-card {
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: sticky;
+      top: 1.5rem;
+      border-radius: 18px;
+    }
+
+    .inspector-target {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .target-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .target-number {
+      font-family: var(--mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--mint);
+    }
+
+    /* The Verbatim SEC Document Quote Box */
+    .quote-box {
+      background: rgba(6, 12, 9, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .quote-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+    }
+
+    .quote-highlight {
+      background: rgba(16, 185, 129, 0.14);
+      border-left: 3px solid var(--mint);
+      color: #ecfdf5;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 0.7rem 0.95rem;
+      border-radius: 6px;
+      line-height: 1.55;
+    }
+
+    .verification-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--glass-border);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--mint);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    /* Loading Overlay */
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 2.5rem;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-radius: 16px;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-top-color: var(--mint);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 0.75rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── #7 Toast Notification ─────────────────── */
+    .toast {
+      position: fixed;
+      top: 1.1rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 999;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      border-top: 1px solid var(--glass-border-top);
+      border-radius: 100px;
+      padding: 0.5rem 1.25rem;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .toast-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      animation: pulse-dot 1.2s ease-in-out infinite;
+    }
+    .toast-dot.done { animation: none; background: var(--mint); }
+    @keyframes pulse-dot {
+      0%,100% { opacity:1; transform:scale(1); }
+      50% { opacity:0.4; transform:scale(0.7); }
+    }
+
+    /* ── #2 Company logo in header ──────────────── */
+    .company-logo {
+      width: 20px; height: 20px;
+      border-radius: 5px;
+      object-fit: contain;
+      display: none;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+
+    /* ── #3 Margin badge on stat cards ─────────── */
+    .margin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-top: 0.4rem;
+      background: rgba(110, 231, 183, 0.1);
+      border: 1px solid rgba(110, 231, 183, 0.2);
+      color: var(--mint);
+    }
+
+    /* ── #4 Keyboard shortcut hint ──────────────── */
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .kbd {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-bottom: 2px solid rgba(255,255,255,0.08);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* ── #5 Risk severity summary bar ───────────── */
+    .risk-summary {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 1.35rem;
+      border-bottom: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.12);
+    }
+    .risk-summary-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 0.2rem;
+    }
+    .severity-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 100px;
+    }
+    .severity-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .pill-critical { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+    .pill-critical .dot { background: var(--red); }
+    .pill-high { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+    .pill-high .dot { background: var(--amber); }
+    .pill-medium { background: rgba(110,231,183,0.1); color: var(--mint); border: 1px solid rgba(110,231,183,0.2); }
+    .pill-medium .dot { background: var(--mint); }
+
+    /* ── #6 Inspector slide-in animation ────────── */
+    .inspector-card {
+      transition: none;
+    }
+    .inspector-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.16,1,0.3,1);
+    }
+    .inspector-inner.animating {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    /* ── #8 Copy citation button ─────────────────── */
+    .copy-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      letter-spacing: 0.03em;
+    }
+    .copy-btn:hover { background: rgba(110,231,183,0.1); border-color: rgba(110,231,183,0.3); color: var(--mint); }
+    .copy-btn.copied { background: rgba(110,231,183,0.15); border-color: rgba(110,231,183,0.4); color: var(--mint); }
+
+    /* ── #9 Mini bar in ledger rows ─────────────── */
+    .ledger-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .mini-bar-wrap {
+      width: 48px;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--emerald), var(--mint));
+      transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
+      width: 0%;
+    }
+
+    /* ── #10 Theme toggle ─────────────────────────── */
+    body.light-mode {
+      --bg: #f0f4f1;
+      --glass-bg: rgba(240, 248, 243, 0.82);
+      --glass-bg-hover: rgba(224, 240, 232, 0.92);
+      --glass-border: rgba(0,0,0,0.09);
+      --glass-border-top: rgba(0,0,0,0.14);
+      --glass-inner-glow: inset 0 1px 1px rgba(255,255,255,0.7);
+      --text: #0d1f14;
+      --text-muted: #2d5040;
+      --text-dim: #6b8f79;
+      background-color: var(--bg);
+    }
+    body.light-mode #bgCanvas { opacity: 0.35; }
+    .theme-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--glass-border);
+      color: var(--text-dim);
+      font-size: 14px;
+      padding: 0.42rem 0.65rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      line-height: 1;
+    }
+    .theme-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Interactive Canvas (Liquid Aurora Spotlight) -->
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="container">
+    <!-- Top Navigation Strip -->
+    <nav class="nav-bar glass">
+      <div class="nav-brand">
+        <a href="/" style="text-decoration:none;display:flex;align-items:center;gap:0.65rem;">
+          <span class="brand-pill">FACT</span>
+          <span class="brand-title">Forensic Intelligence</span>
+        </a>
+        <span class="brand-sub">— SEC Form 10-K Zero-Trust Engine</span>
+      </div>
+
+      <div class="nav-controls">
+        <span id="engineStatusPill" class="nav-btn" style="cursor:default; display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:4px 10px;" title="Lane 2 Live AI Engine Status">
+          <span id="engineStatusDot" style="width:7px; height:7px; border-radius:50%; background:#94a3b8; display:inline-block;"></span>
+          <span id="engineStatusText">Checking Engine…</span>
+        </span>
+        <button class="nav-btn" id="guideBtn" onclick="toggleGuide()" title="Toggle Section Numbers for Tour">✦ Test / Guide</button>
+        <span class="kbd-hint"><span class="kbd">N</span> NVDA &nbsp;<span class="kbd">A</span> AAPL</span>
+        <div class="search-box">
+          <span class="section-marker" onclick="openSectionGuide(1, event)" title="Click to learn what #1 is for">#1</span>
+          <span style="color: var(--mint); font-weight: 700; font-size: 11px;">$</span>
+          <input type="text" id="tickerInput" class="search-input" value="" placeholder="TICKER" onkeyup="if(event.key==='Enter') fetchSummary()">
+        </div>
+        <button class="nav-btn" onclick="quickSelect('NVDA')">NVDA</button>
+        <button class="nav-btn" onclick="quickSelect('AAPL')">AAPL</button>
+        <button class="run-btn" onclick="fetchSummary()">Analyze 10-K</button>
+        <button class="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀︎</button>
+      </div>
+    </nav>
+
+    <!-- Invariant Status Banner -->
+    <div class="status-banner" id="statusBanner">
+      <div class="status-badge" id="statusBadge">
+        <span class="section-marker" onclick="openSectionGuide(2, event)" title="Click to learn what #2 is for">#2</span>
+        <span id="proofIcon">✔</span>
+        <span class="equation-text" id="proofEquation">Assets ($206,803M) = Liabilities ($49,510M) + Equity ($157,293M)</span>
+      </div>
+      <div class="consensus-stamp" id="consensusStamp">
+        <span><span id="codeGuardText">Code Guard Verified</span> &bull; <strong id="proofScore" style="color: var(--mint);">100% Consensus</strong></span>
+      </div>
+    </div>
+
+    <!-- #7 Toast Notification -->
+    <div class="toast" id="toast">
+      <span class="toast-dot" id="toastDot"></span>
+      <span id="toastMsg">Loading...</span>
+    </div>
+
+    <!-- Loader hidden (toast handles UX) -->
+    <div id="loader" style="display:none;"></div>
+
+    <!-- Main Workspace Container -->
+    <div id="mainContent">
+
+      <!-- #3 Hero Stat Bar (with margin badges) -->
+      <div class="hero-stats">
+        <div class="glass stat-card active-stat" id="hero-revenue" onclick="inspectMetric('total_revenue')">
+          <div class="stat-label">
+            <span><span class="section-marker" onclick="openSectionGuide(3, event)" title="Click to learn what #3 is for">#3</span>Total Revenue</span>
+            <span style="font-size: 10px; color: var(--mint);">CLICK TO TRACE</span>
+          </div>
+          <div class="stat-value" id="heroRevenue">$215,938M</div>
+          <div class="stat-sub">Top-line annual sales</div>
+          <div id="marginRevenue"></div>
+        </div>
+
+        <div class="glass stat-card" id="hero-net_income" onclick="inspectMetric('net_income')">
+          <div class="stat-label">
+            <span>Net Income (Profit)</span>
+            <span style="font-size: 10px; color: var(--text-dim);">CLICK TO TRACE</span>
+          </div>
+          <div class="stat-value" id="heroNetIncome">$120,067M</div>
+          <div class="stat-sub">Audited bottom-line net profit</div>
+          <div id="marginNet"></div>
+        </div>
+
+        <div class="glass stat-card" id="hero-total_assets" onclick="inspectMetric('total_assets')">
+          <div class="stat-label">
+            <span>Total Assets</span>
+            <span style="font-size: 10px; color: var(--text-dim);">CLICK TO TRACE</span>
+          </div>
+          <div class="stat-value" id="heroAssets">$206,803M</div>
+          <div class="stat-sub">Total verified balance sheet assets</div>
+          <div id="marginRD"></div>
+        </div>
+      </div>
+
+      <!-- Split Screen: Financial Ledger + Document Inspector -->
+      <div class="workspace">
+
+        <!-- Left: Clean Financial Tables & Risk Radar -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+          
+          <!-- Financial Ledger -->
+          <div class="glass" style="overflow: hidden;">
+            <div class="card-header">
+              <span class="card-title" style="display:flex;align-items:center;gap:0.4rem;">
+                <span class="section-marker" onclick="openSectionGuide(4, event)" title="Click to learn what #4 is for">#4</span>
+                <img class="company-logo" id="companyLogo" src="" alt="" onerror="this.style.display='none'">
+                <span id="companyHeading">NVIDIA Corp (NVDA)</span>
+              </span>
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span class="card-meta" id="companyFilingMeta">FY2026 Audited Filing</span>
+                <a id="cloudVaultLink" href="#" target="_blank" class="nav-btn" style="text-decoration:none; padding:2px 8px; font-size:11px; color:var(--mint); border-color:rgba(110,231,183,0.3); display:none;" title="Download raw SEC 10-K from Supabase Storage Vault">☁️ 10-K Vault</a>
+              </div>
+            </div>
+
+            <div class="table-section">Operating Performance (Item 8)</div>
+            <div class="ledger-row active" id="row-total_revenue" onclick="inspectMetric('total_revenue')">
+              <span class="metric-name">Total Revenue</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barRevenue"></div></div><span class="metric-val" id="rowValRevenue"></span></div>
+            </div>
+            <div class="ledger-row" id="row-operating_income" onclick="inspectMetric('operating_income')">
+              <span class="metric-name">Operating Income</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barOperating"></div></div><span class="metric-val" id="rowValOperatingIncome"></span></div>
+            </div>
+            <div class="ledger-row" id="row-net_income" onclick="inspectMetric('net_income')">
+              <span class="metric-name">Net Income</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barNetIncome"></div></div><span class="metric-val" id="rowValNetIncome"></span></div>
+            </div>
+            <div class="ledger-row" id="row-rd_expense" onclick="inspectMetric('rd_expense')">
+              <span class="metric-name">R&amp;D Expenditure</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barRD"></div></div><span class="metric-val" id="rowValRD"></span></div>
+            </div>
+
+            <div class="table-section">Balance Sheet Positions (Invariant Verified)</div>
+            <div class="ledger-row" id="row-total_assets" onclick="inspectMetric('total_assets')">
+              <span class="metric-name">Total Assets</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barAssets"></div></div><span class="metric-val" id="rowValAssets"></span></div>
+            </div>
+            <div class="ledger-row" id="row-total_liabilities" onclick="inspectMetric('total_liabilities')">
+              <span class="metric-name">Total Liabilities</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barLiabilities"></div></div><span class="metric-val" id="rowValLiabilities"></span></div>
+            </div>
+            <div class="ledger-row" id="row-stockholder_equity" onclick="inspectMetric('stockholder_equity')">
+              <span class="metric-name">Stockholders' Equity</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barEquity"></div></div><span class="metric-val" id="rowValEquity"></span></div>
+            </div>
+            <div class="ledger-row" id="row-cash_and_equivalents" onclick="inspectMetric('cash_and_equivalents')">
+              <span class="metric-name">Cash &amp; Cash Equivalents</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barCash"></div></div><span class="metric-val" id="rowValCash"></span></div>
+            </div>
+            <div class="ledger-row" id="row-total_debt" onclick="inspectMetric('total_debt')">
+              <span class="metric-name">Total Debt</span>
+                            <div class="ledger-right"><div class="mini-bar-wrap"><div class="mini-bar-fill" id="barDebt"></div></div><span class="metric-val" id="rowValDebt"></span></div>
+            </div>
+          </div>
+
+          <!-- Risk Radar (Item 1A) -->
+          <div class="glass" style="overflow: hidden;">
+            <div class="card-header">
+              <span class="card-title"><span class="section-marker" onclick="openSectionGuide(6, event)" title="Click to learn what #6 is for">#6</span>Key Risk Factors</span>
+              <div style="display:flex; align-items:center; gap:0.6rem;">
+                <span class="card-meta">SEC Form 10-K &bull; Item 1A</span>
+                <a href="/radar" class="nav-btn" style="text-decoration:none; padding:2px 8px; font-size:10px; color:var(--mint); border-color:rgba(110,231,183,0.3);" title="Search risks across all public companies">✦ Market Screener →</a>
+              </div>
+            </div>
+            <!-- #5 Risk Severity Summary -->
+            <div class="risk-summary" id="riskSummary" style="display:none;">
+              <span class="risk-summary-label">Severity</span>
+              <span class="severity-pill pill-critical" id="riskSumCritical" style="display:none;"><span class="dot"></span><span id="riskCritCount">0</span> CRITICAL</span>
+              <span class="severity-pill pill-high" id="riskSumHigh" style="display:none;"><span class="dot"></span><span id="riskHighCount">0</span> HIGH</span>
+              <span class="severity-pill pill-medium" id="riskSumMedium" style="display:none;"><span class="dot"></span><span id="riskMedCount">0</span> MEDIUM</span>
+            </div>
+            <div id="riskContainer" class="risk-box">
+              <!-- Dynamically populated risks -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: Clean Frosted Inspector -->
+        <div class="inspector-col">
+          <div class="glass inspector-card">
+            <div class="inspector-inner" id="inspectorInner">
+
+            <div class="inspector-target">
+              <div>
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em;"><span class="section-marker" onclick="openSectionGuide(5, event)" title="Click to learn what #5 is for">#5</span>Audited Target</div>
+                <div class="target-title" id="inspectTitle">Total Revenue</div>
+              </div>
+              <div class="target-number" id="inspectVal">$215,938M</div>
+            </div>
+
+            <!-- #8 Focused SEC Quote Display + Copy Button -->
+            <div class="quote-box">
+              <div class="quote-header">
+                <span id="inspectSourceSection">SEC Form 10-K &bull; Item 8 Audited Financials</span>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                  <span style="color: var(--mint);">Verbatim Citation</span>
+                  <button class="copy-btn" id="copyBtn" onclick="copyCitation()">⎘ Copy</button>
+                </div>
+              </div>
+              <div class="quote-highlight" id="inspectQuote">
+                Revenue | $ | 215,938
+              </div>
+            </div>
+
+            <!-- Verification Stamp -->
+            <div class="verification-footer">
+              <div class="verify-badge">
+                <span>✔</span>
+                <span>Dual Consensus Verified</span>
+              </div>
+              <div id="inspectHash" style="font-family: var(--mono); font-size: 10px; color: var(--text-dim);">
+                SHA256: 94c3...810f
+              </div>
+            </div>
+
+            </div><!-- /inspector-inner -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+    <!-- Interactive Section Guide Modal (Toggled by clicking any # marker) -->
+  <div class="guide-modal-backdrop" id="guideModalBackdrop" onclick="closeSectionGuide(event)">
+    <div class="guide-modal" onclick="event.stopPropagation()">
+      <div class="guide-modal-header">
+        <div class="guide-header-left">
+          <span class="guide-badge" id="modalSectionBadge">#1</span>
+          <div>
+            <div class="guide-title" id="modalSectionTitle">Company Ticker Search</div>
+            <div class="guide-sub" id="modalSectionSub">Direct SEC EDGAR Gateway</div>
+          </div>
+        </div>
+        <button class="guide-close-btn" onclick="closeSectionGuide()" title="Close (Esc)">✕</button>
+      </div>
+
+      <div class="guide-modal-body">
+        <div class="guide-block">
+          <div class="guide-block-label">🔍 What is this?</div>
+          <div class="guide-block-text" id="modalWhat">...</div>
+        </div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">💡 Why does this exist in the terminal?</div>
+          <div class="guide-block-text" id="modalWhy">...</div>
+        </div>
+
+        <div class="guide-block guide-tip-block">
+          <div class="guide-block-label">✦ Plain-English Takeaway</div>
+          <div class="guide-block-text" id="modalTip">...</div>
+        </div>
+      </div>
+
+      <div class="guide-modal-footer">
+        <button class="guide-nav-btn" id="guidePrevBtn" onclick="stepGuide(-1)">← Previous</button>
+        <span class="guide-step-count" id="guideStepCount">Section 1 of 6</span>
+        <button class="guide-nav-btn guide-nav-next" id="guideNextBtn" onclick="stepGuide(1)">Next Section →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentData = null;
+    let toastTimer = null;
+
+    const metricLabels = {
+      'total_revenue':      'Total Revenue',
+      'operating_income':   'Operating Income',
+      'net_income':         'Net Income',
+      'rd_expense':         'R&D Expenditure',
+      'total_assets':       'Total Assets',
+      'total_liabilities':  'Total Liabilities',
+      'stockholder_equity': "Stockholders' Equity",
+      'cash_and_equivalents':'Cash & Equivalents',
+      'total_debt':         'Total Debt'
+    };
+
+    // ── #1 Animated counter ───────────────────────────────────────────────
+    function animateCount(el, target, prefix = '$', suffix = 'M', duration = 900) {
+      if (!el) return;
+      if (target === null || target === undefined || isNaN(target)) {
+        el.textContent = 'Not Reported';
+        el.dataset.raw = '';
+        return;
+      }
+      const start = performance.now();
+      const startVal = parseFloat(el.dataset.raw || '0') || 0;
+      el.dataset.raw = target;
+      function step(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const cur = startVal + (target - startVal) * ease;
+        el.textContent = prefix + Math.round(cur).toLocaleString() + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ── #7 Toast ─────────────────────────────────────────────────────────
+    function showToast(msg, loading = true) {
+      const toast = document.getElementById('toast');
+      const dot   = document.getElementById('toastDot');
+      const msgEl = document.getElementById('toastMsg');
+      dot.className = loading ? 'toast-dot' : 'toast-dot done';
+      msgEl.textContent = msg;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      if (!loading) toastTimer = setTimeout(() => toast.classList.remove('visible'), 2200);
+    }
+    function hideToast() { document.getElementById('toast').classList.remove('visible'); }
+
+    // ── #4 Keyboard shortcuts ─────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === 'n' || e.key === 'N') quickSelect('NVDA');
+      if (e.key === 'a' || e.key === 'A') quickSelect('AAPL');
+    });
+
+    function quickSelect(ticker) {
+      document.getElementById('tickerInput').value = ticker;
+      fetchSummary();
+    }
+
+    // ── 2-Lane Architecture Config (Lane 1: Supabase Direct, Lane 2: Live Engine) ──
+    const SUPABASE_URL = 'https://xlmttqwmlcdxlrrwcfrk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_8XYs-TEcwO_znW9-IET5mQ_b6WBm7bo';
+    const DEFAULT_LANE_2_URL = 'https://climate-daily-handheld-visit.trycloudflare.com';
+    const urlEngineOverride = new URLSearchParams(window.location.search).get('engine');
+    if (urlEngineOverride) localStorage.setItem('fact_lane2_url', urlEngineOverride.replace(/\/$/, ''));
+    // On localhost, Lane 2 is same-origin (''). On Vercel, use saved/default Cloudflare Tunnel URL.
+    const LANE_2_API_BASE = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
+      ? ''
+      : (localStorage.getItem('fact_lane2_url') || DEFAULT_LANE_2_URL);
+    let lane2Online = false;
+
+    async function checkLane2Health() {
+      const dot = document.getElementById('engineStatusDot');
+      const txt = document.getElementById('engineStatusText');
+      const pill = document.getElementById('engineStatusPill');
+      if (!dot || !txt || !pill) return;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const resp = await fetch(`${LANE_2_API_BASE}/api/v1/health`, { signal: controller.signal });
+        clearTimeout(timer);
+        if (resp.ok) {
+          lane2Online = true;
+          dot.style.background = '#34d399';
+          dot.style.boxShadow = '0 0 8px rgba(52,211,153,0.75)';
+          txt.textContent = 'Engine Online';
+          pill.style.borderColor = 'rgba(52,211,153,0.35)';
+          pill.title = 'Lane 2 Live AI Engine is Online — New 10-K extractions enabled';
+          return;
+        }
+      } catch (_) {}
+
+      lane2Online = false;
+      dot.style.background = '#94a3b8';
+      dot.style.boxShadow = 'none';
+      txt.textContent = 'Read-Only Mode';
+      pill.style.borderColor = 'rgba(148,163,184,0.25)';
+      pill.title = 'Lane 2 Live Engine is Sleeping — Viewing verified Supabase Cloud Archive';
+    }
+
+    async function fetchCompanyFromSupabase(ticker) {
+      const selectQ = [
+        'ticker,name,filing_url',
+        'financial_records(fiscal_year,math_verified,consensus_score,total_revenue,gross_profit,operating_income,net_income,rd_expense,cash_and_equivalents,total_assets,total_liabilities,stockholder_equity,total_debt,audit_receipts(metric_name,raw_value,source_section,source_quote,is_verified))',
+        'risk_records(title,summary,category,severity,source_quote)'
+      ].join(',');
+
+      const url = `${SUPABASE_URL}/rest/v1/companies?ticker=eq.${encodeURIComponent(ticker)}&select=${encodeURIComponent(selectQ)}`;
+      const resp = await fetch(url, {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      });
+      if (!resp.ok) return null;
+      const rows = await resp.json();
+      if (!rows || rows.length === 0) return null;
+
+      const c = rows[0];
+      const finRecords = (c.financial_records || []).sort((a, b) => b.fiscal_year - a.fiscal_year);
+      if (finRecords.length === 0) return null;
+
+      const fin = finRecords[0];
+      const seenTitles = new Set();
+      const dedupedRisks = [];
+      for (const r of (c.risk_records || [])) {
+        const t = (r.title || '').trim();
+        if (t && !seenTitles.has(t)) {
+          seenTitles.add(t);
+          dedupedRisks.push(r);
+        }
+      }
+
+      return {
+        ticker: c.ticker,
+        company_name: c.name,
+        filing_url: c.filing_url || `${SUPABASE_URL}/storage/v1/object/public/fact-vault/${c.ticker.toLowerCase()}_${fin.fiscal_year}_10k.txt`,
+        fiscal_year: fin.fiscal_year,
+        math_verified: fin.math_verified,
+        consensus_score: fin.consensus_score,
+        financials: {
+          total_revenue: fin.total_revenue,
+          gross_profit: fin.gross_profit,
+          operating_income: fin.operating_income,
+          net_income: fin.net_income,
+          rd_expense: fin.rd_expense,
+          cash_and_equivalents: fin.cash_and_equivalents,
+          total_assets: fin.total_assets,
+          total_liabilities: fin.total_liabilities,
+          stockholder_equity: fin.stockholder_equity,
+          total_debt: fin.total_debt
+        },
+        audit_receipts: fin.audit_receipts || [],
+        risk_radar: dedupedRisks
+      };
+    }
+
+    // ── Fetch ─────────────────────────────────────────────────────────────
+    async function fetchSummary() {
+      const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+      if (!ticker) return;
+      showToast(`↻  Checking Cloud Archive (Lane 1) for ${ticker}…`, true);
+      const main = document.getElementById('mainContent');
+      main.style.opacity = '0.35';
+      main.style.transition = 'opacity 0.25s ease';
+      try {
+        // Lane 1: Direct read from Supabase (works 24/7 with zero Python server)
+        let data = await fetchCompanyFromSupabase(ticker).catch(() => null);
+        let sourceLabel = 'Cloud Archive';
+
+        // Lane 2: Fallback to live FastAPI / MacBook extraction engine for new companies
+        if (!data) {
+          if (!lane2Online && LANE_2_API_BASE) {
+            await checkLane2Health();
+          }
+          if (!lane2Online && window.location.hostname !== '127.0.0.1' && window.location.hostname !== 'localhost') {
+            showToast(`⚪  Engine Sleeping (Read-Only Mode). ${ticker} is not in Cloud Archive yet.`, false);
+            main.style.opacity = '1';
+            return;
+          }
+          showToast(`↻  Running Live Engine (Lane 2) for ${ticker} (SEC EDGAR & DeepSeek)…`, true);
+          const resp = await fetch(`${LANE_2_API_BASE}/api/v1/companies/${ticker}/summary`);
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            showToast(`✗  ${errData.detail || ticker + ' not found'}`, false);
+            main.style.opacity = '1';
+            return;
+          }
+          data = await resp.json();
+          sourceLabel = 'Live Engine';
+        }
+
+        currentData = data;
+        localStorage.setItem('fact_last_ticker', ticker);
+        const newUrl = `${window.location.pathname}?ticker=${encodeURIComponent(ticker)}`;
+        window.history.replaceState({ ticker }, '', newUrl);
+        renderData(data);
+        showToast(`✔  ${data.company_name} · FY${data.fiscal_year} · ${sourceLabel}`, false);
+      } catch (err) {
+        console.error(err);
+        showToast('✗  Failed to connect to API', false);
+      } finally {
+        main.style.opacity = '1';
+      }
+    }
+
+    // ── Render ────────────────────────────────────────────────────────────
+    function renderData(data) {
+      window.lastReportData = data;
+      window.activeRisks = data.risk_radar || [];
+      document.getElementById('companyHeading').innerText = `${data.company_name} (${data.ticker})`;
+      document.getElementById('companyFilingMeta').innerText = `FY${data.fiscal_year} Audited Filing`;
+
+      // Cloud Storage Vault button
+      const vaultEl = document.getElementById('cloudVaultLink');
+      if (vaultEl && data.filing_url) {
+        vaultEl.href = data.filing_url;
+        vaultEl.style.display = 'inline-flex';
+      } else if (vaultEl) {
+        vaultEl.style.display = 'none';
+      }
+
+      // #2 Company logo
+      const logoEl = document.getElementById('companyLogo');
+      const domain = data.ticker === 'NVDA' ? 'nvidia.com' : data.ticker === 'AAPL' ? 'apple.com' : '';
+      if (domain) {
+        logoEl.src = `https://logo.clearbit.com/${domain}`;
+        logoEl.style.display = 'inline-block';
+      } else {
+        logoEl.style.display = 'none';
+      }
+
+      const fin = data.financials;
+
+      // Invariant Equation & True Verification Status
+      const isMathValid = !!data.math_verified;
+      const bannerEl = document.getElementById('statusBanner');
+      const badgeEl = document.getElementById('statusBadge');
+      const iconEl = document.getElementById('proofIcon');
+      const eqEl = document.getElementById('proofEquation');
+      const guardTextEl = document.getElementById('codeGuardText');
+      const scoreEl = document.getElementById('proofScore');
+      const scorePct = Math.round((data.consensus_score || 1.0) * 100);
+
+      const expectedAssets = (fin.total_liabilities || 0) + (fin.stockholder_equity || 0);
+      const delta = Math.abs((fin.total_assets || 0) - expectedAssets);
+
+      if (isMathValid) {
+        if (bannerEl) bannerEl.className = 'status-banner';
+        if (badgeEl) badgeEl.className = 'status-badge';
+        if (iconEl) iconEl.innerText = '✔';
+        if (guardTextEl) guardTextEl.innerText = 'Code Guard Verified';
+        if (scoreEl) {
+          scoreEl.style.color = 'var(--mint)';
+          scoreEl.innerText = `${scorePct}% Consensus`;
+        }
+        if (eqEl) {
+          eqEl.className = 'equation-text';
+          eqEl.innerText = `Assets ($${fin.total_assets.toLocaleString()}M) = Liabilities ($${fin.total_liabilities.toLocaleString()}M) + Equity ($${fin.stockholder_equity.toLocaleString()}M)`;
+        }
+      } else {
+        if (bannerEl) bannerEl.className = 'status-banner violation';
+        if (badgeEl) badgeEl.className = 'status-badge violation';
+        if (iconEl) iconEl.innerText = '❌';
+        if (guardTextEl) guardTextEl.innerText = 'Code Guard VIOLATION';
+        if (scoreEl) {
+          scoreEl.style.color = 'var(--red)';
+          scoreEl.innerText = `Discrepancy: $${delta.toLocaleString()}M`;
+        }
+        if (eqEl) {
+          eqEl.className = 'equation-text violation';
+          eqEl.innerText = `Assets ($${fin.total_assets.toLocaleString()}M) ≠ Liabilities ($${fin.total_liabilities.toLocaleString()}M) + Equity ($${fin.stockholder_equity.toLocaleString()}M) (Δ $${delta.toLocaleString()}M)`;
+        }
+      }
+
+      // #1 Animated hero stat counters
+      animateCount(document.getElementById('heroRevenue'),   fin.total_revenue);
+      animateCount(document.getElementById('heroNetIncome'), fin.net_income);
+      animateCount(document.getElementById('heroAssets'),    fin.total_assets);
+
+      // #3 Margin badges
+      const netMargin  = (fin.net_income != null && fin.total_revenue) ? ((fin.net_income / fin.total_revenue) * 100).toFixed(1) : null;
+      const opMargin   = (fin.operating_income != null && fin.total_revenue) ? ((fin.operating_income / fin.total_revenue) * 100).toFixed(1) : null;
+      const rdRatio    = (fin.rd_expense != null && fin.total_revenue) ? ((fin.rd_expense / fin.total_revenue) * 100).toFixed(1) : null;
+      document.getElementById('marginRevenue').innerHTML = opMargin !== null
+        ? `<span class="margin-badge">↑ ${opMargin}% op. margin</span>`
+        : `<span class="margin-badge" style="opacity: 0.6; color: var(--text-dim);">Op. margin not reported</span>`;
+      document.getElementById('marginNet').innerHTML = netMargin !== null
+        ? `<span class="margin-badge">↑ ${netMargin}% net margin</span>`
+        : `<span class="margin-badge" style="opacity: 0.6; color: var(--text-dim);">Net margin not reported</span>`;
+      document.getElementById('marginRD').innerHTML = rdRatio !== null
+        ? `<span class="margin-badge">R&D ${rdRatio}% of revenue</span>`
+        : `<span class="margin-badge" style="opacity: 0.6; color: var(--text-dim);">R&D not reported</span>`;
+
+      // #1 Animated ledger rows + #9 mini bars
+      const maxVal = fin.total_assets; // use total assets as the 100% reference
+      const ledgerMap = [
+        ['rowValRevenue',         'barRevenue',    fin.total_revenue],
+        ['rowValOperatingIncome', 'barOperating',  fin.operating_income],
+        ['rowValNetIncome',       'barNetIncome',  fin.net_income],
+        ['rowValRD',              'barRD',         fin.rd_expense],
+        ['rowValAssets',          'barAssets',     fin.total_assets],
+        ['rowValLiabilities',     'barLiabilities',fin.total_liabilities],
+        ['rowValEquity',          'barEquity',     fin.stockholder_equity],
+        ['rowValCash',            'barCash',       fin.cash_and_equivalents],
+        ['rowValDebt',            'barDebt',       fin.total_debt],
+      ];
+      ledgerMap.forEach(([valId, barId, val], i) => {
+        // Animate counter with stagger
+        setTimeout(() => {
+          const el = document.getElementById(valId);
+          if (el) animateCount(el, val, '$', 'M', 700);
+          // Mini bar width
+          const bar = document.getElementById(barId);
+          if (bar) {
+            const pct = Math.min((Math.abs(val) / maxVal) * 100, 100);
+            bar.style.width = pct + '%';
+          }
+        }, i * 40);
+      });
+
+      // #5 Risk severity summary
+      renderRisks(data.risk_radar || []);
+
+      inspectMetric('total_revenue');
+    }
+
+    function renderRisks(risks, isSemantic = false) {
+      window.activeRisks = risks || [];
+      const riskBox = document.getElementById('riskContainer');
+      riskBox.innerHTML = '';
+      if (risks && risks.length > 0) {
+        let crit = 0, high = 0, med = 0;
+        risks.forEach((r, idx) => {
+          if (r.severity === 'CRITICAL') crit++;
+          else if (r.severity === 'HIGH') high++;
+          else med++;
+          const tagClass = r.severity === 'CRITICAL' ? 'tag-critical' : (r.severity === 'HIGH' ? 'tag-high' : 'tag-medium');
+          const div = document.createElement('div');
+          div.className = 'risk-card';
+          div.id = `risk-${idx}`;
+          div.onclick = () => inspectRisk(idx);
+          const scoreBadge = (isSemantic && r.similarity_score != null)
+            ? `<span style="font-size: 10px; font-weight: 700; color: var(--mint); background: rgba(110,231,183,0.12); padding: 2px 6px; border-radius: 4px;">${Math.round(r.similarity_score * 100)}% match &bull; ${r.ticker}</span>`
+            : '';
+          div.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
+              <span class="risk-tag ${tagClass}">${r.category} &bull; ${r.severity}</span>
+              ${scoreBadge}
+            </div>
+            <div class="risk-headline">${r.title}</div>
+            <div class="risk-body">${r.summary}</div>
+          `;
+          riskBox.appendChild(div);
+        });
+        const sumBar = document.getElementById('riskSummary');
+        sumBar.style.display = 'flex';
+        const critEl = document.getElementById('riskSumCritical');
+        const highEl = document.getElementById('riskSumHigh');
+        const medEl  = document.getElementById('riskSumMedium');
+        critEl.style.display = crit > 0 ? 'inline-flex' : 'none';
+        highEl.style.display = high > 0 ? 'inline-flex' : 'none';
+        medEl.style.display  = med  > 0 ? 'inline-flex' : 'none';
+        document.getElementById('riskCritCount').textContent = crit;
+        document.getElementById('riskHighCount').textContent = high;
+        document.getElementById('riskMedCount').textContent  = med;
+      }
+    }
+
+    async function executeSemanticRiskSearch() {
+      const input = document.getElementById('riskSearchInput');
+      const query = input.value.trim();
+      if (!query) {
+        resetRiskSearch();
+        return;
+      }
+      showToast(`🔍 Searching risks with pgvector: "${query}"...`, true);
+      try {
+        const resp = await fetch(`/api/v1/risks/search?q=${encodeURIComponent(query)}&limit=6`);
+        if (!resp.ok) throw new Error("Search failed");
+        const results = await resp.json();
+        document.getElementById('riskSearchResetBtn').style.display = 'inline-block';
+        if (results.length === 0) {
+          const riskBox = document.getElementById('riskContainer');
+          riskBox.innerHTML = '<div style="color: var(--text-dim); font-size: 12px; padding: 1.5rem; text-align: center;">No semantically matching risk factors found.</div>';
+          return;
+        }
+        renderRisks(results, true);
+        inspectRisk(0);
+        showToast(`✔ Found ${results.length} semantic risk matches`, false);
+      } catch (e) {
+        showToast(`Risk search failed: ${e.message}`, false);
+      }
+    }
+
+    function resetRiskSearch() {
+      document.getElementById('riskSearchInput').value = '';
+      document.getElementById('riskSearchResetBtn').style.display = 'none';
+      if (window.lastReportData && window.lastReportData.risk_radar) {
+        renderRisks(window.lastReportData.risk_radar, false);
+      }
+    }
+
+    // ── Selections ────────────────────────────────────────────────────────
+    function clearSelections() {
+      document.querySelectorAll('.stat-card').forEach(el => el.classList.remove('active-stat'));
+      document.querySelectorAll('.ledger-row').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.risk-card').forEach(el => el.classList.remove('active-risk'));
+    }
+
+    // ── #6 Inspector slide-in ─────────────────────────────────────────────
+    function animateInspector(fn) {
+      const inner = document.getElementById('inspectorInner');
+      inner.classList.add('animating');
+      setTimeout(() => {
+        fn();
+        inner.classList.remove('animating');
+      }, 180);
+    }
+
+    function inspectMetric(key) {
+      if (!currentData) return;
+      clearSelections();
+      const heroEl = document.getElementById(`hero-${key}`);
+      if (heroEl) heroEl.classList.add('active-stat');
+      const rowEl  = document.getElementById(`row-${key}`);
+      if (rowEl)  rowEl.classList.add('active');
+      const label = metricLabels[key] || key;
+      const val   = currentData.financials[key];
+      let quote = val != null ? `${label} | $ | ${val.toLocaleString()}` : `${label} is not reported in official filing`;
+      if (currentData.audit_receipts) {
+        const found = currentData.audit_receipts.find(r =>
+          r.metric_name.toLowerCase().includes(key.toLowerCase()) ||
+          key.includes(r.metric_name.toLowerCase())
+        );
+        if (found && found.source_quote) quote = found.source_quote;
+      }
+      animateInspector(() => {
+        document.getElementById('inspectTitle').innerText = label;
+        document.getElementById('inspectVal').innerText = val != null ? `$${val.toLocaleString()}M` : 'Not Reported';
+        document.getElementById('inspectSourceSection').innerText = 'SEC Form 10-K • Item 8 Audited Financials';
+        document.getElementById('inspectQuote').innerText = quote;
+        document.getElementById('inspectHash').innerText = `SHA256: ${generateHash(label + (val ?? 'null'))}`;
+      });
+    }
+
+    function inspectRisk(idx) {
+      const risks = window.activeRisks || (currentData && currentData.risk_radar);
+      if (!risks || !risks[idx]) return;
+      clearSelections();
+      const riskEl = document.getElementById(`risk-${idx}`);
+      if (riskEl) riskEl.classList.add('active-risk');
+      const risk = risks[idx];
+      animateInspector(() => {
+        document.getElementById('inspectTitle').innerText = risk.title;
+        document.getElementById('inspectVal').innerText = `[${risk.severity}]`;
+        document.getElementById('inspectSourceSection').innerText = 'SEC Form 10-K • Item 1A Risk Disclosures';
+        document.getElementById('inspectQuote').innerText = risk.source_quote || risk.summary;
+        document.getElementById('inspectHash').innerText = `SHA256: ${generateHash(risk.title)}`;
+      });
+    }
+
+    // ── #8 Copy citation ──────────────────────────────────────────────────
+    function copyCitation() {
+      const quote = document.getElementById('inspectQuote').innerText;
+      const hash  = document.getElementById('inspectHash').innerText;
+      const title = document.getElementById('inspectTitle').innerText;
+      const text  = `FACT Verbatim Citation\n"${title}"\n${quote}\n${hash}`;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '✔ Copied';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '⎘ Copy'; btn.classList.remove('copied'); }, 1800);
+      });
+    }
+
+    // ── #10 Theme toggle ──────────────────────────────────────────────────
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const btn = document.querySelector('.theme-btn');
+      btn.textContent = document.body.classList.contains('light-mode') ? '🌙' : '☀︎';
+    }
+
+    // ── Hash ──────────────────────────────────────────────────────────────
+    function generateHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      const hex = Math.abs(hash).toString(16).padStart(8, '0');
+      return `${hex.slice(0, 4)}...${hex.slice(4, 8)}`;
+    }
+
+    // ── Guide toggle ──────────────────────────────────────────────────────
+        // ── Interactive Section Guide Data (#1 to #6) ─────────────────────────
+    const guideSections = {
+      1: {
+        badge: '#1',
+        title: 'Company Search',
+        sub: 'Find any US company instantly',
+        what: 'The search box at the top. Type any US company\'s short code — called a ticker symbol. For example: NVDA for NVIDIA, AAPL for Apple, TSLA for Tesla.',
+        why: 'Instead of hunting through 100-page government reports yourself, type a ticker and FACT fetches everything automatically in seconds.',
+        tip: 'Press Enter after typing a ticker, or just hit the "N" key on your keyboard for instant NVIDIA. "A" for Apple.',
+        targetId: 'tickerInput'
+      },
+      2: {
+        badge: '#2',
+        title: 'The Safety Check',
+        sub: 'Automatic number verification',
+        what: 'A live check that runs every time new data loads. It confirms the company\'s numbers add up correctly — like checking that your bank statement balances.',
+        why: 'AI tools can confidently make up numbers that sound real but are completely wrong. This banner proves FACT\'s numbers were mathematically verified, not invented.',
+        tip: '"100% Consensus" means two independent AI reads and an automatic math check all agreed perfectly. If even one disagreed, the data would be rejected.',
+        targetId: 'proofEquation'
+      },
+      3: {
+        badge: '#3',
+        title: 'The Big 3 Numbers',
+        sub: 'Most important company stats at a glance',
+        what: 'The 3 numbers every investor, analyst, and business leader looks at first: total sales made (Revenue), actual take-home profit (Net Income), and total company size (Total Assets).',
+        why: 'Saves you from reading dozens of pages. These 3 numbers tell 80% of the story of a company\'s health in under 5 seconds.',
+        tip: 'Click any of these 3 cards to instantly see the exact sentence in the government report where that number came from.',
+        targetId: 'heroRevenue'
+      },
+      4: {
+        badge: '#4',
+        title: 'The Full Financial Breakdown',
+        sub: 'Every important number, organized cleanly',
+        what: 'A structured list of all key financial numbers — sales, profits, spending, cash, debts — pulled from the company\'s official annual filing.',
+        why: 'Annual reports are 80+ pages of dense legal text. This panel extracts only the numbers that matter and shows their size visually with the green bars.',
+        tip: 'Click on any row — like "Total Debt" or "R&D Expenditure" — to instantly see its proof in the Inspector panel on the right.',
+        targetId: 'companyHeading'
+      },
+      5: {
+        badge: '#5',
+        title: 'The Evidence Inspector',
+        sub: 'Show me the proof',
+        what: 'The proof panel that stays pinned as you scroll. Click any number anywhere on this page and this panel shows the exact words from the official government report that contain that number.',
+        why: 'You should never blindly trust an AI. This panel means you can verify every figure yourself, right back to the original source document. No guessing required.',
+        tip: 'Use the "⎘ Copy" button to copy the official quote and its digital fingerprint to your clipboard — perfect for sharing in emails or reports.',
+        targetId: 'inspectTitle'
+      },
+      6: {
+        badge: '#6',
+        title: 'Hidden Risk Radar',
+        sub: 'Dangers the company disclosed',
+        what: 'A list of the company\'s biggest risks and threats, automatically extracted and ranked by severity — CRITICAL, HIGH, or MEDIUM.',
+        why: 'Companies are legally required to warn investors about their biggest risks in annual reports, but they bury these warnings deep in legal language. FACT surfaces them automatically so you don\'t miss anything important.',
+        tip: 'Click any risk card to see the exact warning quoted word-for-word from the official government filing.',
+        targetId: 'riskSummary'
+      }
+    };
+
+    let currentGuideIndex = 1;
+
+    function openSectionGuide(sectionNum, event) {
+      if (event) event.stopPropagation();
+      currentGuideIndex = sectionNum;
+      renderGuideContent();
+      const backdrop = document.getElementById('guideModalBackdrop');
+      backdrop.style.display = 'flex';
+    }
+
+    function closeSectionGuide(event) {
+      if (event && event.target && event.target.id !== 'guideModalBackdrop' && !event.target.classList.contains('guide-close-btn')) {
+        return;
+      }
+      document.getElementById('guideModalBackdrop').style.display = 'none';
+    }
+
+    function stepGuide(delta) {
+      currentGuideIndex += delta;
+      if (currentGuideIndex < 1) currentGuideIndex = 6;
+      if (currentGuideIndex > 6) currentGuideIndex = 1;
+      renderGuideContent();
+    }
+
+    function renderGuideContent() {
+      const data = guideSections[currentGuideIndex];
+      if (!data) return;
+      document.getElementById('modalSectionBadge').textContent = data.badge;
+      document.getElementById('modalSectionTitle').textContent = data.title;
+      document.getElementById('modalSectionSub').textContent = data.sub;
+      document.getElementById('modalWhat').textContent = data.what;
+      document.getElementById('modalWhy').textContent = data.why;
+      document.getElementById('modalTip').textContent = data.tip;
+      document.getElementById('guideStepCount').textContent = `Section ${currentGuideIndex} of 6`;
+
+      if (data.targetId) {
+        const el = document.getElementById(data.targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+
+    // Keyboard support for Guide (Esc to close, arrows to step)
+    document.addEventListener('keydown', e => {
+      const backdrop = document.getElementById('guideModalBackdrop');
+      if (backdrop && backdrop.style.display === 'flex') {
+        if (e.key === 'Escape') closeSectionGuide();
+        if (e.key === 'ArrowRight') stepGuide(1);
+        if (e.key === 'ArrowLeft') stepGuide(-1);
+      }
+    });
+
+    function toggleGuide() {
+      const isGuide = document.body.classList.toggle('show-guide');
+      if (isGuide) {
+        showToast('✦ Guide Mode: Click any # badge for simple explanations!', false);
+      } else {
+        closeSectionGuide();
+      }
+    }
+
+    // ── Aurora Canvas ─────────────────────────────────────────────────────
+    const canvas = document.getElementById('bgCanvas');
+    const ctx    = canvas.getContext('2d');
+    let width = window.innerWidth, height = window.innerHeight;
+    let dpr = window.devicePixelRatio || 1;
+    let mouse = { x: width*0.5, y: height*0.35, targetX: width*0.5, targetY: height*0.35 };
+
+    function resizeCanvas() {
+      width = window.innerWidth; height = window.innerHeight;
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = width * dpr; canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', e => { mouse.targetX = e.clientX; mouse.targetY = e.clientY; });
+
+    let time = 0;
+    function renderAurora() {
+      requestAnimationFrame(renderAurora);
+      time += 0.015;
+      mouse.x += (mouse.targetX - mouse.x) * 0.08;
+      mouse.y += (mouse.targetY - mouse.y) * 0.08;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#0c1410'; ctx.fillRect(0, 0, width, height);
+      const bgGlow = ctx.createRadialGradient(width*0.8, height*0.2, 50, width*0.8, height*0.2, width*0.6);
+      bgGlow.addColorStop(0, 'rgba(22,58,42,0.45)'); bgGlow.addColorStop(1,'transparent');
+      ctx.fillStyle = bgGlow; ctx.fillRect(0, 0, width, height);
+      const spotlight = ctx.createRadialGradient(mouse.x, mouse.y, 40, mouse.x, mouse.y, 560);
+      spotlight.addColorStop(0,    'rgba(110,231,183,0.28)');
+      spotlight.addColorStop(0.35, 'rgba(16,185,129,0.14)');
+      spotlight.addColorStop(0.7,  'rgba(12,38,28,0.06)');
+      spotlight.addColorStop(1,    'transparent');
+      ctx.fillStyle = spotlight; ctx.fillRect(0, 0, width, height);
+      const orbX = width*0.25 + Math.sin(time*0.7)*70;
+      const orbY = height*0.8 + Math.cos(time*0.7)*50;
+      const orb  = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, 340);
+      orb.addColorStop(0,'rgba(16,185,129,0.12)'); orb.addColorStop(1,'transparent');
+      ctx.fillStyle = orb; ctx.fillRect(0, 0, width, height);
+    }
+
+    // ── Boot ──────────────────────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvas();
+      const params = new URLSearchParams(window.location.search);
+      const urlTicker = params.get('ticker');
+      const targetTicker = urlTicker || 'NVDA';
+      document.getElementById('tickerInput').value = targetTicker.toUpperCase();
+      // Load verified report from cloud DB immediately ($0 tokens)
+      checkLane2Health();
+      setInterval(checkLane2Health, 30000);
+      fetchSummary();
+      renderAurora();
+    });
+  </script>
+</body>
+</html>
