@@ -1312,20 +1312,50 @@
     // ── 2-Lane Architecture Config (Lane 1: Supabase Direct, Lane 2: Live Engine) ──
     const SUPABASE_URL = 'https://xlmttqwmlcdxlrrwcfrk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_8XYs-TEcwO_znW9-IET5mQ_b6WBm7bo';
-    const DEFAULT_LANE_2_URL = 'https://climate-daily-handheld-visit.trycloudflare.com';
-    const urlEngineOverride = new URLSearchParams(window.location.search).get('engine');
-    if (urlEngineOverride) localStorage.setItem('fact_lane2_url', urlEngineOverride.replace(/\/$/, ''));
-    // On localhost, Lane 2 is same-origin (''). On Vercel, use saved/default Cloudflare Tunnel URL.
-    const LANE_2_API_BASE = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
-      ? ''
-      : (localStorage.getItem('fact_lane2_url') || DEFAULT_LANE_2_URL);
+    const isLocalHost = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+    let LANE_2_API_BASE = isLocalHost ? '' : (localStorage.getItem('fact_lane2_url') || '');
     let lane2Online = false;
+
+    async function discoverLane2Url() {
+      if (isLocalHost) return '';
+      const urlOverride = new URLSearchParams(window.location.search).get('engine');
+      if (urlOverride) {
+        const clean = urlOverride.replace(/\/$/, '');
+        localStorage.setItem('fact_lane2_url', clean);
+        LANE_2_API_BASE = clean;
+        return clean;
+      }
+      try {
+        const resp = await fetch(`${SUPABASE_URL}/rest/v1/engine_status?id=eq.1&select=lane2_url`, {
+          headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+        });
+        if (resp.ok) {
+          const rows = await resp.json();
+          if (rows && rows.length > 0 && rows[0].lane2_url) {
+            LANE_2_API_BASE = rows[0].lane2_url.replace(/\/$/, '');
+            localStorage.setItem('fact_lane2_url', LANE_2_API_BASE);
+            return LANE_2_API_BASE;
+          }
+        }
+      } catch (_) {}
+      return LANE_2_API_BASE;
+    }
 
     async function checkLane2Health() {
       const dot = document.getElementById('engineStatusDot');
       const txt = document.getElementById('engineStatusText');
       const pill = document.getElementById('engineStatusPill');
       if (!dot || !txt || !pill) return;
+
+      await discoverLane2Url();
+      if (!isLocalHost && !LANE_2_API_BASE) {
+        lane2Online = false;
+        dot.style.background = '#94a3b8';
+        dot.style.boxShadow = 'none';
+        txt.textContent = 'Read-Only Mode';
+        pill.style.borderColor = 'rgba(148,163,184,0.25)';
+        return;
+      }
 
       try {
         const controller = new AbortController();
