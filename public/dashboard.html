@@ -1359,7 +1359,7 @@
 
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3000);
+        const timer = setTimeout(() => controller.abort(), 10000);
         const resp = await fetch(`${LANE_2_API_BASE}/api/v1/health`, { signal: controller.signal });
         clearTimeout(timer);
         if (resp.ok) {
