@@ -214,15 +214,18 @@ def get_company_summary(
     clean_ticker = ticker.upper().strip()
     company = session.exec(select(Company).where(Company.ticker == clean_ticker)).first()
     
-    # Intelligent typo-tolerant fallback: if exact ticker not in DB, check fuzzy resolution
+    # Intelligent typo-tolerant fallback: only fuzzy-resolve if NOT an exact valid SEC ticker
     if not company:
-        from src.db.search import search_companies_fuzzy
-        matches = search_companies_fuzzy(query=clean_ticker, session=session, threshold=0.20, limit=1)
-        if matches:
-            resolved_ticker = matches[0]["ticker"]
-            company = session.exec(select(Company).where(Company.ticker == resolved_ticker)).first()
-            if company:
-                clean_ticker = company.ticker
+        from src.db.models import SecDirectory
+        exact_sec = session.exec(select(SecDirectory).where(SecDirectory.ticker == clean_ticker)).first()
+        if not exact_sec:
+            from src.db.search import search_companies_fuzzy
+            matches = search_companies_fuzzy(query=clean_ticker, session=session, threshold=0.35, limit=1)
+            if matches:
+                resolved_ticker = matches[0]["ticker"]
+                company = session.exec(select(Company).where(Company.ticker == resolved_ticker)).first()
+                if company:
+                    clean_ticker = company.ticker
 
     if not company:
         # On-demand autonomous ingestion & extraction via SEC EDGAR + DeepSeek

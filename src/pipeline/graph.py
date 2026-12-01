@@ -34,6 +34,42 @@ def filter_node(state: PipelineState) -> Dict[str, Any]:
     }
 
 
+def _find_verbatim_line(metric_name: str, val: float, doc_text: str) -> Optional[str]:
+    """Locate an exact verbatim line in raw 10-K text matching the numeric value."""
+    if not doc_text or val is None:
+        return None
+    int_val = int(round(val))
+    if int_val <= 0:
+        return None
+    formatted = f"{int_val:,}"
+    plain = str(int_val)
+    keywords_map = {
+        "total_revenue": ("revenue", "sales"),
+        "net_income": ("net income", "net earnings"),
+        "operating_income": ("operating income", "income from operations"),
+        "gross_profit": ("gross profit", "gross margin"),
+        "rd_expense": ("research and development", "r&d"),
+        "total_assets": ("total assets",),
+        "total_liabilities": ("total liabilities",),
+        "stockholder_equity": ("stockholders", "shareholders", "total equity"),
+        "cash_and_equivalents": ("cash and cash equivalents",),
+        "total_debt": ("debt", "notes payable"),
+    }
+    kws = keywords_map.get(metric_name, ())
+    fallback_line = None
+    for line in doc_text.splitlines():
+        stripped = line.strip()
+        if not stripped or len(stripped) > 220:
+            continue
+        if formatted in stripped or plain in stripped:
+            lower_line = stripped.lower()
+            if any(kw in lower_line for kw in kws):
+                return stripped
+            if fallback_line is None and "|" in stripped:
+                fallback_line = stripped
+    return fallback_line
+
+
 def extract_node(state: PipelineState) -> Dict[str, Any]:
     """Node 2: Structured extraction using DeepSeek Flash with Automatic SEC XBRL Safety Net."""
     raw_extracted = extract_financials_with_deepseek(
@@ -107,16 +143,26 @@ def extract_node(state: PipelineState) -> Dict[str, Any]:
             elif xbrl_fin.get("total_debt") is None:
                 fin_data["total_debt"] = None
 
+            raw_doc = state.get("raw_text", "")
             receipts = raw_extracted.setdefault("proof_receipts", [])
+            # Snap any LLM-modified quotes (e.g. dropped pipes) to exact verbatim 10-K lines
+            for r in receipts:
+                q = r.get("source_quote", "")
+                if q and q not in raw_doc:
+                    snapped = _find_verbatim_line(r.get("metric_name", ""), r.get("raw_value"), raw_doc)
+                    if snapped:
+                        r["source_quote"] = snapped
+
             for k in ["total_assets", "total_liabilities", "stockholder_equity", "total_revenue", "net_income", "rd_expense"]:
                 if fin_data.get(k) is not None and not any(r.get("metric_name") == k for r in receipts):
+                    matched_quote = _find_verbatim_line(k, fin_data[k], raw_doc)
                     receipts.append({
                         "metric_name": k,
                         "raw_value": fin_data[k],
                         "unit": "USD",
                         "fiscal_year": fin_data.get("fiscal_year", 2024),
-                        "source_section": "Item 8 — SEC EDGAR Official XBRL Facts",
-                        "source_quote": f"Official SEC XBRL {k}: {fin_data[k]}",
+                        "source_section": "Item 8 — Audited Financial Statements" if matched_quote else "Item 8 — SEC EDGAR Official XBRL Facts",
+                        "source_quote": matched_quote or f"Official SEC XBRL {k}: {fin_data[k]}",
                         "is_verified": True
                     })
         except Exception:

@@ -1745,11 +1745,8 @@
 
     // ── #8 Copy citation ──────────────────────────────────────────────────
     function copyCitation() {
-      const quote = document.getElementById('inspectQuote').innerText;
-      const hash  = document.getElementById('inspectHash').innerText;
-      const title = document.getElementById('inspectTitle').innerText;
-      const text  = `FACT Verbatim Citation\n"${title}"\n${quote}\n${hash}`;
-      navigator.clipboard.writeText(text).then(() => {
+      const quote = document.getElementById('inspectQuote').innerText.trim();
+      navigator.clipboard.writeText(quote).then(() => {
         const btn = document.getElementById('copyBtn');
         btn.textContent = '✔ Copied';
         btn.classList.add('copied');
